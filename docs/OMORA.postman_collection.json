@@ -213,15 +213,101 @@
 			}
 		},
 		{
+			"name": "M05 - Create Sale (Staff/Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tanggal\": \"2026-12-04\",\n  \"outlet_id\": 1,\n  \"shift\": \"pagi\",\n  \"items\": [\n    { \"kode_menu\": \"MNU001\", \"qty\": 10 },\n    { \"kode_menu\": \"MNU002\", \"qty\": 5 }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/sales",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "sales"]
+				}
+			}
+		},
+		{
 			"name": "M05 - Usage Summary",
 			"request": {
 				"method": "GET",
-				"header": [],
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
 				"url": {
-					"raw": "{{base_url}}/api/v1/usage?periode=2026-11",
+					"raw": "{{base_url}}/api/v1/usage?periode=2026-11&outlet_id=1",
 					"host": ["{{base_url}}"],
 					"path": ["api", "v1", "usage"],
-					"query": [{ "key": "periode", "value": "2026-11" }]
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M06 - Create Goods Receipt (Staff/Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tanggal\": \"2026-12-04\",\n  \"outlet_id\": 1,\n  \"supplier_id\": 1,\n  \"items\": [\n    { \"sku\": \"DRY001\", \"qty_utuh\": 2, \"qty_ecer\": 0 }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/receipts",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "receipts"]
+				}
+			}
+		},
+		{
+			"name": "M07 - Create Stock Transfer (Staff/Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tanggal\": \"2026-12-04\",\n  \"outlet_asal_id\": 2,\n  \"outlet_tujuan_id\": 1,\n  \"items\": [\n    { \"sku\": \"PKG001\", \"qty_ecer\": 100 }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/transfers",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "transfers"]
+				}
+			}
+		},
+		{
+			"name": "M08 - Record Waste (Staff/Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tanggal\": \"2026-12-04\",\n  \"outlet_id\": 1,\n  \"sku\": \"FRS001\",\n  \"qty_ecer\": 250,\n  \"alasan\": \"Susu tumpah saat steaming\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/wastes",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "wastes"]
 				}
 			}
 		},

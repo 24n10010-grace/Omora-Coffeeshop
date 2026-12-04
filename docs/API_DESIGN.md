@@ -149,27 +149,37 @@ Accept: application/json
 ### M05: Penjualan & Perhitungan Usage
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/sales` | ROUTE SIAP | Semua | Riwayat rekap penjualan harian |
-| POST | `/api/v1/sales` | STUB | Supervisor, Staf | Input transaksi penjualan shift |
-| GET | `/api/v1/usage` | ROUTE SIAP | Semua | Kalkulasi akumulasi usage per SKU periode tertentu |
+| GET | `/api/v1/sales` | BERFUNGSI (D2-06) | Semua | Riwayat rekap penjualan harian |
+| POST | `/api/v1/sales` | BERFUNGSI (D2-06) | Supervisor, Staf | Input transaksi penjualan shift + potong ledger usage |
+| GET | `/api/v1/sales/{sale}` | BERFUNGSI (D2-06) | Semua | Detail penjualan beserta rincian usage BOM |
+| POST | `/api/v1/sales/{sale}/post` | BERFUNGSI (D2-06) | Supervisor, Staf | Posting penjualan draft ke ledger |
+| POST | `/api/v1/sales/{sale}/void` | BERFUNGSI (D2-06) | Supervisor | Void penjualan & pembalikan saldo ledger |
+| GET | `/api/v1/usage` | BERFUNGSI (D2-06) | Semua | Kalkulasi akumulasi usage per SKU periode tertentu |
 
 ### M06: Penerimaan Barang (Receive)
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/receipts` | ROUTE SIAP | Semua | Riwayat surat jalan penerimaan barang |
-| POST | `/api/v1/receipts` | STUB | Supervisor, Staf | Input penerimaan barang dari supplier |
+| GET | `/api/v1/receipts` | BERFUNGSI (D2-06) | Semua | Riwayat surat jalan penerimaan barang |
+| POST | `/api/v1/receipts` | BERFUNGSI (D2-06) | Supervisor, Staf | Input penerimaan barang + konversi otomatis total_ecer |
+| GET | `/api/v1/receipts/{receipt}` | BERFUNGSI (D2-06) | Semua | Detail dokumen penerimaan barang |
+| POST | `/api/v1/receipts/{receipt}/post` | BERFUNGSI (D2-06) | Supervisor, Staf | Posting penerimaan draft ke ledger |
+| POST | `/api/v1/receipts/{receipt}/void` | BERFUNGSI (D2-06) | Supervisor | Void penerimaan & pembalikan saldo ledger |
 
 ### M07: Transfer Stok Antar-Outlet
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/transfers` | ROUTE SIAP | Semua | Daftar mutasi transfer bahan |
-| POST | `/api/v1/transfers` | STUB | Supervisor, Staf | Input transfer (asal -> tujuan) |
+| GET | `/api/v1/transfers` | BERFUNGSI (D2-06) | Semua | Daftar mutasi transfer bahan |
+| POST | `/api/v1/transfers` | BERFUNGSI (D2-06) | Supervisor, Staf | Input transfer (asal -> tujuan) + catat trf_out & trf_in |
+| GET | `/api/v1/transfers/{transfer}` | BERFUNGSI (D2-06) | Semua | Detail dokumen transfer stok |
+| POST | `/api/v1/transfers/{transfer}/post` | BERFUNGSI (D2-06) | Supervisor, Staf | Posting transfer draft ke ledger |
+| POST | `/api/v1/transfers/{transfer}/void` | BERFUNGSI (D2-06) | Supervisor | Void transfer & pembalikan saldo ledger |
 
 ### M08: Pencatatan Waste & Spoilage
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/wastes` | ROUTE SIAP | Semua | Riwayat bahan rusak/tumpah/kedaluwarsa |
-| POST | `/api/v1/wastes` | STUB | Supervisor, Staf | Input pencatatan limbah bahan baku |
+| GET | `/api/v1/wastes` | BERFUNGSI (D2-06) | Semua | Riwayat bahan rusak/tumpah/kedaluwarsa |
+| POST | `/api/v1/wastes` | BERFUNGSI (D2-06) | Supervisor, Staf | Input pencatatan limbah bahan baku + potong ledger |
+| GET | `/api/v1/wastes/{waste}` | BERFUNGSI (D2-06) | Semua | Detail pencatatan waste |
 
 ### M09: Stock Opname (Form Physical Inventory)
 | Metode | Endpoint | Status | Peran | Deskripsi |

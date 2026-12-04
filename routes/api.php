@@ -6,8 +6,12 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ItemController;
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\OutletController;
+use App\Http\Controllers\Api\V1\ReceiptController;
+use App\Http\Controllers\Api\V1\SaleController;
 use App\Http\Controllers\Api\V1\SupplierController;
+use App\Http\Controllers\Api\V1\TransferController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\WasteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,8 +19,9 @@ use Illuminate\Support\Facades\Route;
 | API Routes — InvenKopi OMORA v1
 |--------------------------------------------------------------------------
 | Prefix: /api/v1
-| M01–M04: Implementasi penuh terhubung database & RBAC Sanctum (D2-05).
-| M05–M12: Stub sementara sampai implementasi D2-06 & D2-07.
+| M01–M04: Implementasi penuh (D2-05).
+| M05–M08: Implementasi penuh transaksi & kartu stok (D2-06).
+| M09–M12: Stub sementara sampai implementasi D2-07.
 */
 
 Route::prefix('v1')->group(function () {
@@ -79,12 +84,44 @@ Route::prefix('v1')->group(function () {
             Route::put('/suppliers/{supplier}', [SupplierController::class, 'update']);
             Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy']);
         });
+
+        // M05: Penjualan & Kalkulasi Usage BOM (Read: semua role, Input: Supervisor & Staff, Void: Supervisor)
+        Route::get('/sales', [SaleController::class, 'index']);
+        Route::get('/sales/{sale}', [SaleController::class, 'show']);
+        Route::get('/usage', [SaleController::class, 'usage']);
+        Route::middleware('role:supervisor,staff')->group(function () {
+            Route::post('/sales', [SaleController::class, 'store']);
+            Route::post('/sales/{sale}/post', [SaleController::class, 'post']);
+        });
+        Route::post('/sales/{sale}/void', [SaleController::class, 'void'])->middleware('role:supervisor');
+
+        // M06: Penerimaan Barang / Receive
+        Route::get('/receipts', [ReceiptController::class, 'index']);
+        Route::get('/receipts/{receipt}', [ReceiptController::class, 'show']);
+        Route::middleware('role:supervisor,staff')->group(function () {
+            Route::post('/receipts', [ReceiptController::class, 'store']);
+            Route::post('/receipts/{receipt}/post', [ReceiptController::class, 'post']);
+        });
+        Route::post('/receipts/{receipt}/void', [ReceiptController::class, 'void'])->middleware('role:supervisor');
+
+        // M07: Transfer Stok Antar-Outlet
+        Route::get('/transfers', [TransferController::class, 'index']);
+        Route::get('/transfers/{transfer}', [TransferController::class, 'show']);
+        Route::middleware('role:supervisor,staff')->group(function () {
+            Route::post('/transfers', [TransferController::class, 'store']);
+            Route::post('/transfers/{transfer}/post', [TransferController::class, 'post']);
+        });
+        Route::post('/transfers/{transfer}/void', [TransferController::class, 'void'])->middleware('role:supervisor');
+
+        // M08: Waste & Spoilage
+        Route::get('/wastes', [WasteController::class, 'index']);
+        Route::get('/wastes/{waste}', [WasteController::class, 'show']);
+        Route::post('/wastes', [WasteController::class, 'store'])->middleware('role:supervisor,staff');
     });
 
     // -------------------------------------------------------------------------
-    // Stub sementara M05–M12 (akan diimplementasikan pada D2-06 & D2-07)
+    // Stub sementara M09–M12 (akan diimplementasikan pada D2-07)
     // -------------------------------------------------------------------------
-    Route::get('/usage', [ApiStubController::class, 'getUsage']);
     Route::post('/stock-opnames', [ApiStubController::class, 'submitStockOpname']);
     Route::get('/variance', [ApiStubController::class, 'getVariance']);
     Route::get('/inventory/alerts', [ApiStubController::class, 'getStockAlerts']);
