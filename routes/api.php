@@ -1,16 +1,19 @@
 <?php
 
 use App\Http\Controllers\Api\V1\ActivityLogController;
-use App\Http\Controllers\Api\V1\ApiStubController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\ItemController;
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\OutletController;
 use App\Http\Controllers\Api\V1\ReceiptController;
 use App\Http\Controllers\Api\V1\SaleController;
+use App\Http\Controllers\Api\V1\StockOpnameController;
 use App\Http\Controllers\Api\V1\SupplierController;
 use App\Http\Controllers\Api\V1\TransferController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\VarianceController;
 use App\Http\Controllers\Api\V1\WasteController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,7 +24,7 @@ use Illuminate\Support\Facades\Route;
 | Prefix: /api/v1
 | M01–M04: Implementasi penuh (D2-05).
 | M05–M08: Implementasi penuh transaksi & kartu stok (D2-06).
-| M09–M12: Stub sementara sampai implementasi D2-07.
+| M09–M12: Implementasi penuh stock opname, variance, alert/DOI & dashboard (D2-07).
 */
 
 Route::prefix('v1')->group(function () {
@@ -85,7 +88,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy']);
         });
 
-        // M05: Penjualan & Kalkulasi Usage BOM (Read: semua role, Input: Supervisor & Staff, Void: Supervisor)
+        // M05: Penjualan & Kalkulasi Usage BOM
         Route::get('/sales', [SaleController::class, 'index']);
         Route::get('/sales/{sale}', [SaleController::class, 'show']);
         Route::get('/usage', [SaleController::class, 'usage']);
@@ -117,13 +120,29 @@ Route::prefix('v1')->group(function () {
         Route::get('/wastes', [WasteController::class, 'index']);
         Route::get('/wastes/{waste}', [WasteController::class, 'show']);
         Route::post('/wastes', [WasteController::class, 'store'])->middleware('role:supervisor,staff');
-    });
 
-    // -------------------------------------------------------------------------
-    // Stub sementara M09–M12 (akan diimplementasikan pada D2-07)
-    // -------------------------------------------------------------------------
-    Route::post('/stock-opnames', [ApiStubController::class, 'submitStockOpname']);
-    Route::get('/variance', [ApiStubController::class, 'getVariance']);
-    Route::get('/inventory/alerts', [ApiStubController::class, 'getStockAlerts']);
-    Route::get('/dashboard/summary', [ApiStubController::class, 'getDashboardSummary']);
+        // M09: Stock Opname (Form Physical Inventory)
+        Route::get('/stock-opnames', [StockOpnameController::class, 'index']);
+        Route::get('/stock-opnames/{stockOpname}', [StockOpnameController::class, 'show']);
+        Route::middleware('role:supervisor,staff')->group(function () {
+            Route::post('/stock-opnames', [StockOpnameController::class, 'store']);
+            Route::put('/stock-opnames/{stockOpname}', [StockOpnameController::class, 'update']);
+        });
+        Route::middleware('role:supervisor')->group(function () {
+            Route::post('/stock-opnames/{stockOpname}/approve', [StockOpnameController::class, 'approve']);
+            Route::post('/stock-opnames/{stockOpname}/post', [StockOpnameController::class, 'approve']);
+            Route::post('/stock-opnames/{stockOpname}/void', [StockOpnameController::class, 'void']);
+        });
+
+        // M10–M12: Variance, Inventory Alerts, DOI, Reorder & Dashboard (Owner & Supervisor)
+        Route::middleware('role:owner,supervisor')->group(function () {
+            Route::get('/variance', [VarianceController::class, 'index']);
+            Route::get('/inventory/alerts', [InventoryController::class, 'alerts']);
+            Route::get('/inventory/reorder-suggestions', [InventoryController::class, 'reorderSuggestions']);
+            Route::get('/inventory/ledger', [InventoryController::class, 'ledger']);
+            Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
+            Route::get('/reports/export-excel', [DashboardController::class, 'exportExcel']);
+            Route::get('/reports/export-pdf', [DashboardController::class, 'exportPdf']);
+        });
+    });
 });

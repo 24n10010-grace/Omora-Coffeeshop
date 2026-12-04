@@ -9,6 +9,8 @@ use App\Models\PenerimaanDetail;
 use App\Models\Penjualan;
 use App\Models\PenjualanDetail;
 use App\Models\StockLedger;
+use App\Models\StockOpname;
+use App\Models\StockOpnameDetail;
 use App\Models\Transfer;
 use App\Models\TransferDetail;
 use App\Models\Waste;
@@ -162,6 +164,35 @@ class StockLedgerService
             qtyMasuk: 0.0,
             qtyKeluar: (float) $waste->qty_ecer
         );
+    }
+
+    /**
+     * Record stock opname physical inventory adjustments into t_stock_ledger.
+     */
+    public function recordStockOpname(StockOpname $stockOpname): void
+    {
+        $stockOpname->loadMissing('details');
+        $tanggal = $stockOpname->tanggal->format('Y-m-d');
+
+        foreach ($stockOpname->details as $detail) {
+            $currentSaldo = $this->getCurrentBalance((int) $stockOpname->outlet_id, (int) $detail->item_id);
+            $diff = round((float) $detail->total_ecer - $currentSaldo, 4);
+
+            if ($diff === 0.0) {
+                continue;
+            }
+
+            $this->recordMutation(
+                outletId: (int) $stockOpname->outlet_id,
+                itemId: (int) $detail->item_id,
+                tanggal: $tanggal,
+                jenisMutasi: MutationType::OpnameAdj,
+                referensiTipe: 't_stock_opname_detail',
+                referensiId: (int) $detail->id,
+                qtyMasuk: $diff > 0 ? $diff : 0.0,
+                qtyKeluar: $diff < 0 ? abs($diff) : 0.0
+            );
+        }
     }
 
     /**

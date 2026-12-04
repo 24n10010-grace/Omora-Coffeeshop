@@ -184,26 +184,31 @@ Accept: application/json
 ### M09: Stock Opname (Form Physical Inventory)
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/stock-opnames` | ROUTE SIAP | Semua | Riwayat dokumen stock opname |
-| POST | `/api/v1/stock-opnames` | ROUTE SIAP | Supervisor, Staf | Input form PI (auto-calculate total_ecer) |
+| GET | `/api/v1/stock-opnames` | BERFUNGSI (D2-07) | Semua | Riwayat dokumen stock opname |
+| POST | `/api/v1/stock-opnames` | BERFUNGSI (D2-07) | Supervisor, Staf | Input form PI (auto-calculate total_ecer & opname_adj) |
+| GET | `/api/v1/stock-opnames/{id}` | BERFUNGSI (D2-07) | Semua | Detail dokumen stock opname |
+| PUT | `/api/v1/stock-opnames/{id}` | BERFUNGSI (D2-07) | Supervisor, Staf | Ubah dokumen stock opname berstatus draft |
+| POST | `/api/v1/stock-opnames/{id}/approve` | BERFUNGSI (D2-07) | Supervisor | Setujui & posting stock opname draft ke ledger |
+| POST | `/api/v1/stock-opnames/{id}/void` | BERFUNGSI (D2-07) | Supervisor | Void dokumen stock opname & pembalikan ledger |
 
 ### M10: Laporan Analisis Variance Stok
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/variance` | ROUTE SIAP | Owner, Supervisor | Laporan perbandingan Std. End vs PI Count |
+| GET | `/api/v1/variance` | BERFUNGSI (D2-07) | Owner, Supervisor | Laporan perbandingan Std. End vs PI Count, % Var & DOI |
 
 ### M11: Peringatan Stok Minimum, DOI & Rekomendasi Order
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/inventory/alerts` | ROUTE SIAP | Semua | Daftar item yang berada di bawah stok minimum |
-| GET | `/api/v1/inventory/reorder-suggestions` | ROUTE SIAP | Supervisor | Rekomendasi pemesanan kemasan utuh |
+| GET | `/api/v1/inventory/alerts` | BERFUNGSI (D2-07) | Owner, Supervisor | Daftar item di bawah stok minimum (KRITIS / MENIPIS) |
+| GET | `/api/v1/inventory/reorder-suggestions` | BERFUNGSI (D2-07) | Owner, Supervisor | Rekomendasi pemesanan kemasan utuh berbasis min. stok & DOI |
+| GET | `/api/v1/inventory/ledger` | BERFUNGSI (D2-07) | Owner, Supervisor | Riwayat mutasi kartu stok (`t_stock_ledger`) |
 
 ### M12: Dashboard Eksekutif & Ringkasan Laporan
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/dashboard/summary` | ROUTE SIAP | Semua | Ringkasan 4 kartu metrik, donut chart & top usage |
-| GET | `/api/v1/reports/export-pdf` | RANCANGAN | Owner, Supervisor | Export laporan inventaris berkas PDF |
-| GET | `/api/v1/reports/export-excel` | RANCANGAN | Owner, Supervisor | Export laporan inventaris berkas XLSX |
+| GET | `/api/v1/dashboard/summary` | BERFUNGSI (D2-07) | Owner, Supervisor | Ringkasan metrik stok, rasio pemakaian, high-var & top usage |
+| GET | `/api/v1/reports/export-pdf` | BERFUNGSI (D2-07) | Owner, Supervisor | Export laporan variance inventaris berkas PDF |
+| GET | `/api/v1/reports/export-excel` | BERFUNGSI (D2-07) | Owner, Supervisor | Export laporan variance inventaris berkas XLSX |
 
 ---
 

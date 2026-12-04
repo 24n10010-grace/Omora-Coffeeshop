@@ -316,7 +316,9 @@
 			"request": {
 				"method": "POST",
 				"header": [
-					{ "key": "Content-Type", "value": "application/json" }
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
 				],
 				"body": {
 					"mode": "raw",
@@ -333,7 +335,10 @@
 			"name": "M10 - Stock Variance Report",
 			"request": {
 				"method": "GET",
-				"header": [],
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
 				"url": {
 					"raw": "{{base_url}}/api/v1/variance?periode=2026-11&outlet_id=1",
 					"host": ["{{base_url}}"],
@@ -349,11 +354,37 @@
 			"name": "M11 - Inventory Alerts",
 			"request": {
 				"method": "GET",
-				"header": [],
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
 				"url": {
-					"raw": "{{base_url}}/api/v1/inventory/alerts",
+					"raw": "{{base_url}}/api/v1/inventory/alerts?periode=2026-11&outlet_id=1",
 					"host": ["{{base_url}}"],
-					"path": ["api", "v1", "inventory", "alerts"]
+					"path": ["api", "v1", "inventory", "alerts"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M11 - Reorder Suggestions",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/inventory/reorder-suggestions?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "inventory", "reorder-suggestions"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
 				}
 			}
 		},
@@ -361,11 +392,54 @@
 			"name": "M12 - Dashboard Summary",
 			"request": {
 				"method": "GET",
-				"header": [],
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
 				"url": {
-					"raw": "{{base_url}}/api/v1/dashboard/summary",
+					"raw": "{{base_url}}/api/v1/dashboard/summary?periode=2026-11&outlet_id=1",
 					"host": ["{{base_url}}"],
-					"path": ["api", "v1", "dashboard", "summary"]
+					"path": ["api", "v1", "dashboard", "summary"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M12 - Export Variance Excel (XLSX)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/reports/export-excel?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "reports", "export-excel"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M12 - Export Variance PDF",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/reports/export-pdf?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "reports", "export-pdf"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
 				}
 			}
 		}
