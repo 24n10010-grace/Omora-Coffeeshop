@@ -23,7 +23,8 @@
 			"request": {
 				"method": "POST",
 				"header": [
-					{ "key": "Content-Type", "value": "application/json" }
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
 				],
 				"body": {
 					"mode": "raw",
@@ -37,10 +38,93 @@
 			}
 		},
 		{
+			"name": "M01 - Auth Me",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/auth/me",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "auth", "me"]
+				}
+			}
+		},
+		{
+			"name": "M01 - Auth Logout",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/auth/logout",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "auth", "logout"]
+				}
+			}
+		},
+		{
+			"name": "M01 - List Users (Owner)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/users",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "users"]
+				}
+			}
+		},
+		{
+			"name": "M01 - Activity Logs (Owner)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/logs",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "logs"]
+				}
+			}
+		},
+		{
 			"name": "M02 - Master Items",
 			"request": {
 				"method": "GET",
-				"header": [],
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/items",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "items"]
+				}
+			}
+		},
+		{
+			"name": "M02 - Create Item (Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"sku\": \"DRY005\",\n  \"nama_item\": \"Matcha Uji Powder\",\n  \"tipe_material\": \"DRY\",\n  \"satuan_ecer\": \"G\",\n  \"satuan_utuh\": \"PAC\",\n  \"pack_standard\": 500,\n  \"stok_minimum\": 500\n}"
+				},
 				"url": {
 					"raw": "{{base_url}}/api/v1/items",
 					"host": ["{{base_url}}"],
@@ -52,7 +136,10 @@
 			"name": "M03 - Master Menus",
 			"request": {
 				"method": "GET",
-				"header": [],
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
 				"url": {
 					"raw": "{{base_url}}/api/v1/menus",
 					"host": ["{{base_url}}"],
@@ -64,11 +151,64 @@
 			"name": "M03 - Menu BOM Recipe",
 			"request": {
 				"method": "GET",
-				"header": [],
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
 				"url": {
 					"raw": "{{base_url}}/api/v1/menus/MNU001/bom",
 					"host": ["{{base_url}}"],
 					"path": ["api", "v1", "menus", "MNU001", "bom"]
+				}
+			}
+		},
+		{
+			"name": "M03 - Update Menu BOM (Supervisor)",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"items\": [\n    { \"sku\": \"DRY001\", \"qty_per_porsi\": 18, \"satuan\": \"G\" },\n    { \"sku\": \"PKG001\", \"qty_per_porsi\": 1, \"satuan\": \"PC\" }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/menus/MNU001/bom",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "menus", "MNU001", "bom"]
+				}
+			}
+		},
+		{
+			"name": "M04 - Master Outlets",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/outlets",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "outlets"]
+				}
+			}
+		},
+		{
+			"name": "M04 - Master Suppliers",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/suppliers",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "suppliers"]
 				}
 			}
 		},
@@ -148,6 +288,10 @@
 		{
 			"key": "base_url",
 			"value": "http://localhost:8000"
+		},
+		{
+			"key": "token",
+			"value": ""
 		}
 	]
 }

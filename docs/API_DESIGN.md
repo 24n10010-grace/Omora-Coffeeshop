@@ -102,36 +102,49 @@ Accept: application/json
 ### M01: Autentikasi, Profil & Log Aktivitas
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| POST | `/api/v1/auth/login` | ROUTE SIAP | Publik | Login & memperoleh bearer token |
-| POST | `/api/v1/auth/logout` | ROUTE SIAP | Semua | Mengakhiri token aktif |
-| GET | `/api/v1/auth/me` | ROUTE SIAP | Semua | Profil pengguna yang sedang login |
-| GET | `/api/v1/users` | STUB | Owner | Daftar semua akun pengguna |
-| POST | `/api/v1/users` | STUB | Owner | Tambah akun pengguna baru |
-| GET | `/api/v1/logs` | STUB | Owner | Riwayat log aktivitas sistem |
+| POST | `/api/v1/auth/login` | BERFUNGSI (D2-05) | Publik | Login & memperoleh bearer token |
+| POST | `/api/v1/auth/logout` | BERFUNGSI (D2-05) | Semua | Mengakhiri token aktif |
+| GET | `/api/v1/auth/me` | BERFUNGSI (D2-05) | Semua | Profil pengguna yang sedang login |
+| GET | `/api/v1/users` | BERFUNGSI (D2-05) | Owner | Daftar semua akun pengguna |
+| POST | `/api/v1/users` | BERFUNGSI (D2-05) | Owner | Tambah akun pengguna baru |
+| GET | `/api/v1/users/{id}` | BERFUNGSI (D2-05) | Owner | Detail akun pengguna |
+| PUT | `/api/v1/users/{id}` | BERFUNGSI (D2-05) | Owner | Ubah akun pengguna |
+| DELETE | `/api/v1/users/{id}` | BERFUNGSI (D2-05) | Owner | Nonaktifkan akun pengguna (soft-disable) |
+| GET | `/api/v1/logs` | BERFUNGSI (D2-05) | Owner | Riwayat log aktivitas sistem |
 
 ### M02: Master Item / Material
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/items` | ROUTE SIAP | Semua | Daftar master material (filter: tipe, search) |
-| POST | `/api/v1/items` | STUB | Supervisor | Tambah material baru |
-| GET | `/api/v1/items/{sku}` | ROUTE SIAP | Semua | Detail spesifikasi material berdasarkan SKU |
-| PUT | `/api/v1/items/{sku}` | STUB | Supervisor | Ubah spesifikasi material |
-| DELETE | `/api/v1/items/{sku}` | STUB | Supervisor | Nonaktifkan material (soft-disable) |
+| GET | `/api/v1/items` | BERFUNGSI (D2-05) | Semua | Daftar master material (filter: tipe_material, is_active, search) |
+| POST | `/api/v1/items` | BERFUNGSI (D2-05) | Supervisor | Tambah material baru |
+| GET | `/api/v1/items/{sku}` | BERFUNGSI (D2-05) | Semua | Detail spesifikasi material berdasarkan SKU |
+| PUT | `/api/v1/items/{sku}` | BERFUNGSI (D2-05) | Supervisor | Ubah spesifikasi material |
+| DELETE | `/api/v1/items/{sku}` | BERFUNGSI (D2-05) | Supervisor | Nonaktifkan material (soft-disable) |
 
 ### M03: Master Menu & Resep (BOM)
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/menus` | ROUTE SIAP | Semua | Daftar menu dan harga |
-| POST | `/api/v1/menus` | STUB | Supervisor | Tambah menu baru |
-| GET | `/api/v1/menus/{kode_menu}/bom` | ROUTE SIAP | Semua | Rincian resep komposisi bahan per porsi |
-| PUT | `/api/v1/menus/{kode_menu}/bom` | STUB | Supervisor | Update komposisi resep menu |
+| GET | `/api/v1/menus` | BERFUNGSI (D2-05) | Semua | Daftar menu dan harga |
+| POST | `/api/v1/menus` | BERFUNGSI (D2-05) | Supervisor | Tambah menu baru (opsional beserta BOM awal) |
+| GET | `/api/v1/menus/{kode_menu}` | BERFUNGSI (D2-05) | Semua | Detail menu beserta komposisi BOM |
+| PUT | `/api/v1/menus/{kode_menu}` | BERFUNGSI (D2-05) | Supervisor | Ubah data menu |
+| DELETE | `/api/v1/menus/{kode_menu}` | BERFUNGSI (D2-05) | Supervisor | Nonaktifkan menu (soft-disable) |
+| GET | `/api/v1/menus/{kode_menu}/bom` | BERFUNGSI (D2-05) | Semua | Rincian resep komposisi bahan per porsi |
+| PUT | `/api/v1/menus/{kode_menu}/bom` | BERFUNGSI (D2-05) | Supervisor | Update/sync komposisi resep menu |
 
 ### M04: Master Supplier & Outlet
 | Metode | Endpoint | Status | Peran | Deskripsi |
 |---|---|:---:|:---:|---|
-| GET | `/api/v1/outlets` | ROUTE SIAP | Semua | Daftar lokasi outlet/gudang |
-| GET | `/api/v1/suppliers` | ROUTE SIAP | Semua | Daftar pemasok bahan baku |
-| POST | `/api/v1/suppliers` | STUB | Supervisor | Tambah pemasok baru |
+| GET | `/api/v1/outlets` | BERFUNGSI (D2-05) | Semua | Daftar lokasi outlet/gudang |
+| POST | `/api/v1/outlets` | BERFUNGSI (D2-05) | Supervisor | Tambah outlet baru |
+| GET | `/api/v1/outlets/{outlet}` | BERFUNGSI (D2-05) | Semua | Detail lokasi outlet |
+| PUT | `/api/v1/outlets/{outlet}` | BERFUNGSI (D2-05) | Supervisor | Ubah data outlet |
+| DELETE | `/api/v1/outlets/{outlet}` | BERFUNGSI (D2-05) | Supervisor | Nonaktifkan outlet (soft-disable) |
+| GET | `/api/v1/suppliers` | BERFUNGSI (D2-05) | Semua | Daftar pemasok bahan baku |
+| POST | `/api/v1/suppliers` | BERFUNGSI (D2-05) | Supervisor | Tambah pemasok baru |
+| GET | `/api/v1/suppliers/{supplier}` | BERFUNGSI (D2-05) | Semua | Detail pemasok |
+| PUT | `/api/v1/suppliers/{supplier}` | BERFUNGSI (D2-05) | Supervisor | Ubah data pemasok |
+| DELETE | `/api/v1/suppliers/{supplier}` | BERFUNGSI (D2-05) | Supervisor | Nonaktifkan pemasok (soft-disable) |
 
 ### M05: Penjualan & Perhitungan Usage
 | Metode | Endpoint | Status | Peran | Deskripsi |
