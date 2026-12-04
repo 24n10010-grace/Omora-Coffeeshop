@@ -33,19 +33,29 @@ Jangan memasukkan kata sandi ke script, command line, commit, atau dokumen yang 
 
 Dari root repositori:
 
-```bash
-bash scripts/backup_db.sh
-```
+- **Linux / macOS / Git Bash:**
+  ```bash
+  bash scripts/backup_db.sh
+  ```
+- **Windows / XAMPP PowerShell:**
+  ```powershell
+  .\scripts\backup_db.ps1
+  ```
 
-File dibuat di `backups/` dengan nama `db_invenkopi_omora_YYYYMMDD_HHMM.sql.gz`. Script menguji integritas gzip dan membatasi permission file.
+File dibuat di `backups/` dengan nama `db_invenkopi_omora_YYYYMMDD_HHMM.sql.gz`. Script menguji integritas gzip dan menyimpan arsip terkompresi.
 
 ## Restore
 
 Restore hanya ke database tujuan kosong/khusus pengujian. Pastikan file backup berasal dari sumber tepercaya, lalu jalankan:
 
-```bash
-bash scripts/restore_db.sh backups/db_invenkopi_omora_YYYYMMDD_HHMM.sql.gz
-```
+- **Linux / macOS / Git Bash:**
+  ```bash
+  bash scripts/restore_db.sh backups/db_invenkopi_omora_YYYYMMDD_HHMM.sql.gz
+  ```
+- **Windows / XAMPP PowerShell:**
+  ```powershell
+  .\scripts\restore_db.ps1 -BackupFile backups\db_invenkopi_omora_YYYYMMDD_HHMM.sql.gz
+  ```
 
 Script meminta konfirmasi eksplisit `RESTORE` sebelum impor. Buat database kosong terlebih dahulu; script tidak menghapus database yang sudah ada.
 
