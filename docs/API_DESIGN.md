@@ -212,7 +212,7 @@ Accept: application/json
 
 ---
 
-## 4. Contoh Detail Request & Response Realistis (Mock Frontend)
+## 4. Contoh Detail Request & Response API v1.0
 
 ### 4.1 `GET /api/v1/variance?periode=2026-11&outlet_id=1`
 Respons realistis berbasis data seeder 7 hari OMORA:
