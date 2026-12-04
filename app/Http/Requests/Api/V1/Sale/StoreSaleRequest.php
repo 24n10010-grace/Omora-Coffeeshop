@@ -36,6 +36,10 @@ class StoreSaleRequest extends FormRequest
             }, $rawItems);
         }
 
+        if ($this->filled('no_dokumen')) {
+            $merged['no_dokumen'] = strtoupper(trim((string) $this->input('no_dokumen')));
+        }
+
         if ($this->filled('shift')) {
             $merged['shift'] = strtolower(trim((string) $this->input('shift')));
         }

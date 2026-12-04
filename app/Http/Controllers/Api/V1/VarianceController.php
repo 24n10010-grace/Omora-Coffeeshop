@@ -22,9 +22,11 @@ class VarianceController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $outletId = $request->filled('outlet_id')
-            ? $request->integer('outlet_id')
-            : (int) (Outlet::where('is_active', true)->orderBy('id')->value('id') ?? 1);
+        if ($request->filled('outlet_id')) {
+            $outletId = Outlet::findOrFail($request->integer('outlet_id'))->id;
+        } else {
+            $outletId = (int) (Outlet::where('is_active', true)->orderBy('id')->value('id') ?? 1);
+        }
 
         $from = $request->filled('from') ? $request->string('from')->toString() : null;
         $to = $request->filled('to') ? $request->string('to')->toString() : null;
@@ -32,26 +34,16 @@ class VarianceController extends Controller
             ? $request->string('periode')->toString()
             : ($from !== null ? Carbon::parse($from)->format('Y-m') : now()->format('Y-m'));
 
-        if ($request->filled('periode')) {
-            try {
-                Carbon::createFromFormat('Y-m', $periode);
-            } catch (\Throwable) {
-                throw ValidationException::withMessages([
-                    'periode' => ['Format periode harus YYYY-MM, contoh: 2026-11.'],
-                ]);
-            }
-        }
-
         $days = $request->filled('days')
             ? max(1, $request->integer('days'))
-            : (($from !== null && $to !== null)
-                ? max(1, (int) Carbon::parse($from)->diffInDays(Carbon::parse($to)) + 1)
-                : 7);
+            : (($from !== null || $to !== null) ? 0 : 7);
+
+        [, , , $resolvedDays] = $this->varianceService->resolveWindow($periode, $days, $from, $to);
 
         $rows = $this->varianceService->hitungVariance(
             outletId: $outletId,
             periode: $periode,
-            jumlahHariPeriode: $days,
+            jumlahHariPeriode: $resolvedDays,
             fromDate: $from,
             toDate: $to
         );
@@ -59,7 +51,7 @@ class VarianceController extends Controller
         $summary = [
             'outlet_id'           => $outletId,
             'periode'             => $periode,
-            'jumlah_hari_periode' => $days,
+            'jumlah_hari_periode' => $resolvedDays,
             'total_sku'           => count($rows),
             'no_var'              => count(array_filter($rows, fn ($r) => $r['status'] === 'No Var')),
             'low_var'             => count(array_filter($rows, fn ($r) => $r['status'] === 'Low Var')),

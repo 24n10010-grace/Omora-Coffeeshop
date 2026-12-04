@@ -15,6 +15,10 @@ class StoreWasteRequest extends FormRequest
     {
         $merged = [];
 
+        if ($this->filled('no_dokumen')) {
+            $merged['no_dokumen'] = strtoupper(trim((string) $this->input('no_dokumen')));
+        }
+
         if ($this->filled('sku')) {
             $merged['sku'] = strtoupper(trim((string) $this->input('sku')));
         }

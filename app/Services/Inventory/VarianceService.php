@@ -14,6 +14,7 @@ use App\Models\TransferDetail;
 use App\Models\Waste;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class VarianceService
 {
@@ -98,7 +99,8 @@ class VarianceService
                 ->select('t_stock_opname_detail.total_ecer')
                 ->first();
 
-            $piCount = $latestOpnameDetail !== null ? (float) $latestOpnameDetail->total_ecer : 0.0;
+            $hasPiCount = $latestOpnameDetail !== null;
+            $piCount = $hasPiCount ? (float) $latestOpnameDetail->total_ecer : 0.0;
 
             // 9. Variance & % Variance
             $variance = round($piCount - $stdEndStock, 4);
@@ -122,7 +124,7 @@ class VarianceService
                 $status = 'High Var';
             }
 
-            // 11. Days of Inventory (DOI) = Current/PI Stock / Rata-rata Usage Harian
+            // 11. Days of Inventory (DOI) = PI Count / Rata-rata Usage Harian
             $rataUsageHarian = $resolvedDays > 0 ? ($usage / $resolvedDays) : 0.0;
             $doi = $rataUsageHarian > 0 ? ($piCount / $rataUsageHarian) : 0.0;
 
@@ -143,6 +145,7 @@ class VarianceService
                 'usage'           => round($usage, 4),
                 'std_end_stock'   => $stdEndStock,
                 'pi_count'        => round($piCount, 4),
+                'has_pi_count'    => $hasPiCount,
                 'variance'        => $variance,
                 'persen_variance' => round($persenVariance, 2),
                 'status'          => $status,
@@ -172,8 +175,8 @@ class VarianceService
             return $latest !== null ? max(0.0, (float) $latest) : 0.0;
         }
 
-        if ($fallbackPiCount !== null && $fallbackPiCount > 0) {
-            return $fallbackPiCount;
+        if ($fallbackPiCount !== null) {
+            return max(0.0, $fallbackPiCount);
         }
 
         $latestOpname = StockOpnameDetail::query()
@@ -186,7 +189,7 @@ class VarianceService
             ->value('t_stock_opname_detail.total_ecer');
 
         if ($latestOpname !== null) {
-            return (float) $latestOpname;
+            return max(0.0, (float) $latestOpname);
         }
 
         $latest = StockLedger::where('outlet_id', $outletId)
@@ -206,15 +209,42 @@ class VarianceService
         ?string $fromDate = null,
         ?string $toDate = null
     ): array {
-        if ($fromDate !== null && $toDate !== null) {
-            $from = Carbon::parse($fromDate);
-            $to = Carbon::parse($toDate);
+        if ($fromDate !== null || $toDate !== null) {
+            try {
+                if ($fromDate !== null && $toDate !== null) {
+                    $from = Carbon::parse($fromDate)->startOfDay();
+                    $to = Carbon::parse($toDate)->startOfDay();
+                } elseif ($fromDate !== null) {
+                    $from = Carbon::parse($fromDate)->startOfDay();
+                    $to = $from->copy()->endOfMonth()->startOfDay();
+                } else {
+                    $to = Carbon::parse($toDate)->startOfDay();
+                    $from = $to->copy()->startOfMonth()->startOfDay();
+                }
+            } catch (\Throwable) {
+                throw ValidationException::withMessages([
+                    'from' => ['Format tanggal from/to harus valid (YYYY-MM-DD).'],
+                ]);
+            }
+
+            if ($from->gt($to)) {
+                throw ValidationException::withMessages([
+                    'from' => ['Tanggal awal (from) tidak boleh melebihi tanggal akhir (to).'],
+                ]);
+            }
+
             $days = $jumlahHariPeriode > 0 ? $jumlahHariPeriode : max(1, (int) $from->diffInDays($to) + 1);
 
             return [$from->format('Y-m-d'), $to->format('Y-m-d'), $from->format('Y-m'), $days];
         }
 
-        $monthStart = Carbon::createFromFormat('Y-m', $periode)->startOfMonth();
+        try {
+            $monthStart = Carbon::createFromFormat('Y-m', $periode)->startOfMonth();
+        } catch (\Throwable) {
+            throw ValidationException::withMessages([
+                'periode' => ['Format periode harus YYYY-MM, contoh: 2026-11.'],
+            ]);
+        }
 
         return [
             $monthStart->format('Y-m-d'),

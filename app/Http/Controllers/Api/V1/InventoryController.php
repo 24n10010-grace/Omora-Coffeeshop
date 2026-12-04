@@ -35,7 +35,7 @@ class InventoryController extends Controller
 
         foreach ($items as $item) {
             $varRow = $varianceRows->get($item->sku);
-            $piCount = $varRow ? (float) $varRow['pi_count'] : null;
+            $piCount = ($varRow && ! empty($varRow['has_pi_count'])) ? (float) $varRow['pi_count'] : null;
             $usage = $varRow ? (float) $varRow['usage'] : 0.0;
 
             $sisaStok = $this->varianceService->resolveEffectiveStock($outletId, $item, $piCount);
@@ -106,7 +106,7 @@ class InventoryController extends Controller
 
         foreach ($items as $item) {
             $varRow = $varianceRows->get($item->sku);
-            $piCount = $varRow ? (float) $varRow['pi_count'] : null;
+            $piCount = ($varRow && ! empty($varRow['has_pi_count'])) ? (float) $varRow['pi_count'] : null;
             $usage = $varRow ? (float) $varRow['usage'] : 0.0;
 
             $sisaStok = $this->varianceService->resolveEffectiveStock($outletId, $item, $piCount);
@@ -245,9 +245,11 @@ class InventoryController extends Controller
      */
     private function resolveParams(Request $request): array
     {
-        $outletId = $request->filled('outlet_id')
-            ? $request->integer('outlet_id')
-            : (int) (Outlet::where('is_active', true)->orderBy('id')->value('id') ?? 1);
+        if ($request->filled('outlet_id')) {
+            $outletId = Outlet::findOrFail($request->integer('outlet_id'))->id;
+        } else {
+            $outletId = (int) (Outlet::where('is_active', true)->orderBy('id')->value('id') ?? 1);
+        }
 
         $from = $request->filled('from') ? $request->string('from')->toString() : null;
         $to = $request->filled('to') ? $request->string('to')->toString() : null;
@@ -257,10 +259,10 @@ class InventoryController extends Controller
 
         $days = $request->filled('days')
             ? max(1, $request->integer('days'))
-            : (($from !== null && $to !== null)
-                ? max(1, (int) Carbon::parse($from)->diffInDays(Carbon::parse($to)) + 1)
-                : 7);
+            : (($from !== null || $to !== null) ? 0 : 7);
 
-        return [$outletId, $periode, $days, $from, $to];
+        [, , $resolvedPeriode, $resolvedDays] = $this->varianceService->resolveWindow($periode, $days, $from, $to);
+
+        return [$outletId, $resolvedPeriode, $resolvedDays, $from, $to];
     }
 }

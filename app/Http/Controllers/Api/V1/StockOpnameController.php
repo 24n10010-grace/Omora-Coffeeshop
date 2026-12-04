@@ -198,6 +198,7 @@ class StockOpnameController extends Controller
             }
 
             if ($newStatus === TransactionStatus::Posted->value) {
+                $model->load('details');
                 $this->stockLedger->recordStockOpname($model);
             }
         });

@@ -113,17 +113,20 @@ class ReportExportService
      */
     public function buildVariancePdf(array $rows, string $outletName, string $periode): string
     {
-        $lines = [
+        $clean = fn (string $text): string => str_replace(['–', '—', '’', '‘', '“', '”'], ['-', '-', "'", "'", '"', '"'], $text);
+
+        $headerLines = [
             'LAPORAN INVENTORY VARIANCE - INVENKOPI OMORA',
-            'Outlet : ' . $outletName . ' | Periode : ' . $periode,
+            'Outlet : ' . $clean($outletName) . ' | Periode : ' . $clean($periode),
             str_repeat('-', 92),
             sprintf('%-8s %-24s %8s %8s %8s %8s %8s %-11s', 'SKU', 'Material', 'Std.End', 'PI', 'Var', '%Var', 'DOI', 'Status'),
             str_repeat('-', 92),
         ];
 
+        $dataLines = [];
         foreach ($rows as $r) {
-            $name = mb_substr((string) $r['nama_item'], 0, 23);
-            $lines[] = sprintf(
+            $name = mb_substr($clean((string) $r['nama_item']), 0, 23);
+            $dataLines[] = sprintf(
                 '%-8s %-24s %8.1f %8.1f %8.1f %7.2f%% %7.1f %-11s',
                 $r['sku'],
                 $name,
@@ -136,21 +139,36 @@ class ReportExportService
             );
         }
 
-        $streamLines = ["BT", "/F1 9 Tf", "40 780 Td", "13 TL"];
-        foreach ($lines as $idx => $line) {
-            $escaped = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $line);
-            $streamLines[] = $idx === 0 ? "({$escaped}) Tj" : "T* ({$escaped}) Tj";
-        }
-        $streamLines[] = "ET";
-        $stream = implode("\n", $streamLines);
+        $chunks = $dataLines === [] ? [[]] : array_chunk($dataLines, 45);
+        $objects = [];
+        $pageObjectIds = [];
+        $nextObjId = 4; // 1: Catalog, 2: Pages, 3: Font
 
-        $objects = [
-            1 => "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-            2 => "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-            3 => "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
-            4 => "4 0 obj\n<< /Length " . strlen($stream) . " >>\nstream\n{$stream}\nendstream\nendobj\n",
-            5 => "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n",
-        ];
+        foreach ($chunks as $chunk) {
+            $pageLines = array_merge($headerLines, $chunk);
+            $streamLines = ['BT', '/F1 9 Tf', '40 780 Td', '13 TL'];
+            foreach ($pageLines as $idx => $line) {
+                $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $line);
+                $safeLine = $ascii !== false ? $ascii : $line;
+                $escaped = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $safeLine);
+                $streamLines[] = $idx === 0 ? "({$escaped}) Tj" : "T* ({$escaped}) Tj";
+            }
+            $streamLines[] = 'ET';
+            $stream = implode("\n", $streamLines);
+
+            $pageObjId = $nextObjId++;
+            $contentObjId = $nextObjId++;
+            $pageObjectIds[] = $pageObjId;
+
+            $objects[$pageObjId] = "{$pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents {$contentObjId} 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n";
+            $objects[$contentObjId] = "{$contentObjId} 0 obj\n<< /Length " . strlen($stream) . " >>\nstream\n{$stream}\nendstream\nendobj\n";
+        }
+
+        $kids = implode(' ', array_map(fn ($id) => "{$id} 0 R", $pageObjectIds));
+        $objects[1] = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
+        $objects[2] = "2 0 obj\n<< /Type /Pages /Kids [{$kids}] /Count " . count($pageObjectIds) . " >>\nendobj\n";
+        $objects[3] = "3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n";
+        ksort($objects);
 
         $pdf = "%PDF-1.4\n";
         $offsets = [0];

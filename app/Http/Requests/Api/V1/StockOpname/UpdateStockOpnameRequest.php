@@ -51,8 +51,8 @@ class UpdateStockOpnameRequest extends FormRequest
             'status'            => ['sometimes', Rule::in([TransactionStatus::Draft->value, TransactionStatus::Posted->value])],
             'catatan'           => ['sometimes', 'nullable', 'string', 'max:1000'],
             'items'             => ['sometimes', 'array', 'min:1'],
-            'items.*.sku'       => ['required_with:items', 'nullable', 'string', 'exists:m_item,sku'],
-            'items.*.item_id'   => ['nullable', 'integer', 'exists:m_item,id'],
+            'items.*.sku'       => ['required_without:items.*.item_id', 'nullable', 'string', 'exists:m_item,sku'],
+            'items.*.item_id'   => ['required_without:items.*.sku', 'nullable', 'integer', 'exists:m_item,id'],
             'items.*.sisa_utuh' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'items.*.sisa_ecer' => ['sometimes', 'nullable', 'numeric', 'min:0'],
         ];

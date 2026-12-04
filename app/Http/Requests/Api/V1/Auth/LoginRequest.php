@@ -11,6 +11,15 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('username')) {
+            $this->merge([
+                'username' => trim((string) $this->input('username')),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [
