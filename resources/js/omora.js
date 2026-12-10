@@ -15,26 +15,31 @@ const UI = {
     salesTab: 'input',       // 'input' | 'usage' | 'bom' | 'history'
     supOutletTab: 'suppliers',
     usersTab: 'accounts',
+    periode: STATE.filters?.periode || '2026-11',
     targetHari: STATE.filters?.target_hari || 7,
     hariPeriode: STATE.filters?.hari_periode || 7,
     outletId: STATE.filters?.outlet_id || 1,
+    itemQuery: '',
+    menuQuery: '',
+    logQuery: '',
+    highlightKey: null,
     piDraftValues: {},       // item_id -> { utuh, ecer }
     salesDraftQty: {},       // menu_id -> qty
 };
 
 const SECTION_META = {
-    'dashboard':         { title: 'Dashboard Inventaris', subtitle: 'Ringkasan stok, pemakaian BOM, klasifikasi variance, dan ketahanan persediaan OMORA' },
-    'penjualan':         { title: 'Penjualan & Perhitungan Usage (M05)', subtitle: 'Input penjualan menu dan hitung otomatis pemakaian bahan baku berbasis resep BOM' },
-    'penerimaan':        { title: 'Penerimaan Barang / Receive (M06)', subtitle: 'Catat barang masuk dari supplier dengan konversi otomatis satuan utuh ke ecer' },
-    'transfer':          { title: 'Transfer Stok Antar Lokasi (M07)', subtitle: 'Kelola perpindahan stok Trf. In dan Trf. Out antara Bar Utama dan Gudang' },
-    'waste':             { title: 'Waste & Spoilage (M08)', subtitle: 'Pencatatan bahan terbuang, kedaluwarsa, tumpah, atau kalibrasi beserta alasannya' },
-    'stock-opname':      { title: 'Stock Opname / Form PI (M09)', subtitle: 'Hitung fisik stok per item (Sisa Utuh + Sisa Ecer) dan persetujuan Supervisor' },
-    'variance':          { title: 'Analisis Variance Stok (M10)', subtitle: 'Perbandingan Std. End Stock terhadap PI Count beserta klasifikasi selisih dan DOI' },
-    'rekomendasi-order': { title: 'Stok Minimum, DOI & Rekomendasi Order (M11)', subtitle: 'Peringatan stok menipis, Days of Inventory, dan kalkulasi kebutuhan kemasan utuh' },
-    'items':             { title: 'Master Bahan / Material SKU (M02)', subtitle: 'Katalog bahan baku & kemasan, tipe material, pack standard, dan batas stok minimum' },
-    'menus-bom':         { title: 'Master Menu & Resep BOM (M03)', subtitle: 'Pengelolaan menu minuman/makanan dan komposisi bahan baku per porsi (Proto BOM)' },
-    'suppliers-outlets': { title: 'Master Supplier & Outlet (M04)', subtitle: 'Data pemasok bahan baku dan lokasi outlet/gudang operasional OMORA' },
-    'users':             { title: 'Pengguna & Log Aktivitas (M01)', subtitle: 'Manajemen akun berbasis peran (Owner, Supervisor, Staf) dan jejak audit sistem' },
+    'dashboard':         { title: 'Dashboard Inventaris', subtitle: 'Ringkasan stok, pemakaian bahan, selisih opname, dan ketahanan persediaan OMORA' },
+    'penjualan':         { title: 'Penjualan & Pemakaian Bahan', subtitle: 'Input penjualan menu dan hitung otomatis pemakaian bahan baku sesuai resep' },
+    'penerimaan':        { title: 'Penerimaan Barang', subtitle: 'Catat barang masuk dari supplier dengan konversi otomatis satuan kemasan ke ecer' },
+    'transfer':          { title: 'Transfer Stok Antar Lokasi', subtitle: 'Kelola perpindahan stok masuk dan keluar antara Bar Utama dan Gudang' },
+    'waste':             { title: 'Waste & Spoilage', subtitle: 'Pencatatan bahan terbuang, kedaluwarsa, tumpah, atau kalibrasi beserta alasannya' },
+    'stock-opname':      { title: 'Stock Opname (Hitung Fisik)', subtitle: 'Input sisa fisik stok per bahan (kemasan utuh + ecer) dan persetujuan Supervisor' },
+    'variance':          { title: 'Analisis Variance (Selisih Stok)', subtitle: 'Perbandingan stok hitungan sistem terhadap stok fisik nyata beserta ketahanan stok' },
+    'rekomendasi-order': { title: 'Stok Minimum & Rekomendasi Order', subtitle: 'Peringatan bahan menipis, perkiraan hari tahan stok (DOI), dan saran pembelian' },
+    'items':             { title: 'Master Bahan Baku (SKU)', subtitle: 'Daftar bahan baku & kemasan, isi per kemasan, dan batas stok minimum' },
+    'menus-bom':         { title: 'Menu & Resep Takaran (BOM)', subtitle: 'Pengelolaan menu minuman/makanan dan takaran bahan baku per porsi' },
+    'suppliers-outlets': { title: 'Master Supplier & Outlet', subtitle: 'Data pemasok bahan baku dan lokasi outlet/gudang operasional OMORA' },
+    'users':             { title: 'Pengguna & Log Aktivitas', subtitle: 'Manajemen akun sesuai peran dan catatan riwayat aktivitas sistem' },
 };
 
 // ----------------------------
@@ -165,18 +170,30 @@ async function apiRequest(url, method = 'GET', body = null) {
     return data;
 }
 
+function syncPeriodeFromDate(dateStr) {
+    if (typeof dateStr === 'string' && /^\d{4}-\d{2}/.test(dateStr)) {
+        const nextPeriode = dateStr.slice(0, 7);
+        if (nextPeriode !== UI.periode) {
+            UI.periode = nextPeriode;
+        }
+    }
+}
+
 async function refreshState(silent = false) {
     const refreshBtn = document.getElementById('refreshBtn');
+    const canvas = document.getElementById('appCanvas');
     refreshBtn?.classList.add('spinning');
+    canvas?.classList.add('is-loading');
     try {
         const params = new URLSearchParams({
             outlet_id: String(UI.outletId),
-            periode: STATE.filters?.periode || '2026-11',
+            periode: UI.periode || STATE.filters?.periode || '2026-11',
             hari_periode: String(UI.hariPeriode),
             target_hari: String(UI.targetHari),
         });
         const res = await apiRequest(`/app-api/state?${params.toString()}`);
         STATE = res.data;
+        UI.periode = STATE.filters?.periode || UI.periode;
         syncShellBadges();
         renderSection(CURRENT_SECTION, false);
         if (!silent) showToast('Data inventaris berhasil diperbarui.');
@@ -184,6 +201,7 @@ async function refreshState(silent = false) {
         showToast(err.message, true);
     } finally {
         refreshBtn?.classList.remove('spinning');
+        canvas?.classList.remove('is-loading');
     }
 }
 
@@ -211,6 +229,30 @@ function closeDrawer() {
     drawerBackdrop.classList.remove('open');
     drawerEl.classList.remove('open');
     drawerEl.setAttribute('aria-hidden', 'true');
+}
+
+function openConfirmDrawer({ title, subtitle = '', message, confirmLabel = 'Ya, Lanjutkan', confirmClass = 'btn-primary', onConfirm }) {
+    openDrawer({
+        title,
+        subtitle,
+        bodyHtml: `<p style="font-size:13.5px; line-height:1.6; color:var(--ink-700);">${esc(message)}</p>`,
+        footerHtml: `
+            <button type="button" class="btn btn-outline" id="confirmCancelBtn">Batal</button>
+            <button type="button" class="btn ${confirmClass}" id="confirmOkBtn">${esc(confirmLabel)}</button>
+        `,
+    });
+    document.getElementById('confirmCancelBtn')?.addEventListener('click', closeDrawer);
+    document.getElementById('confirmOkBtn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.classList.add('is-loading');
+        try {
+            await onConfirm();
+            closeDrawer();
+        } catch (err) {
+            showToast(err.message, true);
+            btn.classList.remove('is-loading');
+        }
+    });
 }
 
 document.getElementById('drawerCloseBtn')?.addEventListener('click', closeDrawer);
@@ -264,13 +306,17 @@ function syncShellBadges() {
         topDot.style.display = alertTotal > 0 ? '' : 'none';
     }
 
-    // Outlet dropdown
+    // Outlet dropdown & periode selector
     const outletSelect = document.getElementById('outletSelect');
     if (outletSelect) {
         outletSelect.innerHTML = STATE.outlets
             .filter((o) => o.is_active)
             .map((o) => `<option value="${o.id}" ${Number(o.id) === Number(UI.outletId) ? 'selected' : ''}>${esc(o.nama_outlet)}</option>`)
             .join('');
+    }
+    const periodeSelect = document.getElementById('periodeSelect');
+    if (periodeSelect && UI.periode) {
+        periodeSelect.value = UI.periode;
     }
 }
 
@@ -320,7 +366,14 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
 document.getElementById('outletSelect')?.addEventListener('change', (e) => {
     UI.outletId = Number(e.target.value);
     UI.piDraftValues = {};
-    refreshState(true);
+    refreshState(false);
+});
+
+document.getElementById('periodeSelect')?.addEventListener('change', (e) => {
+    if (e.target.value) {
+        UI.periode = e.target.value;
+        refreshState(false);
+    }
 });
 
 document.getElementById('refreshBtn')?.addEventListener('click', () => refreshState(false));
@@ -346,28 +399,28 @@ searchInput?.addEventListener('input', () => {
     if (isAllowedSection('items')) {
         STATE.items.forEach((it) => {
             if (it.sku.toLowerCase().includes(q) || it.nama_item.toLowerCase().includes(q)) {
-                hits.push({ title: `${it.sku} — ${it.nama_item}`, sub: `Master Bahan (${it.tipe_material})`, section: 'items' });
+                hits.push({ title: `${it.sku} — ${it.nama_item}`, sub: `Master Bahan (${it.tipe_material})`, section: 'items', key: it.sku });
             }
         });
     }
     if (isAllowedSection('menus-bom')) {
         STATE.bom.menus.forEach((m) => {
             if (m.kode_menu.toLowerCase().includes(q) || m.nama_menu.toLowerCase().includes(q)) {
-                hits.push({ title: `${m.kode_menu} — ${m.nama_menu}`, sub: `Menu & Resep BOM (${m.kategori})`, section: 'menus-bom' });
+                hits.push({ title: `${m.kode_menu} — ${m.nama_menu}`, sub: `Menu & Resep (${m.kategori})`, section: 'menus-bom', key: m.kode_menu });
             }
         });
     }
     if (isAllowedSection('suppliers-outlets')) {
         STATE.suppliers.forEach((s) => {
             if (s.nama_supplier.toLowerCase().includes(q) || s.kode_supplier.toLowerCase().includes(q)) {
-                hits.push({ title: s.nama_supplier, sub: `Supplier (${s.kode_supplier})`, section: 'suppliers-outlets' });
+                hits.push({ title: s.nama_supplier, sub: `Supplier (${s.kode_supplier})`, section: 'suppliers-outlets', key: s.kode_supplier, tab: 'suppliers' });
             }
         });
     }
     if (isAllowedSection('stock-opname')) {
         STATE.opnames.forEach((o) => {
             if (o.no_dokumen.toLowerCase().includes(q)) {
-                hits.push({ title: o.no_dokumen, sub: `Stock Opname (${o.status})`, section: 'stock-opname' });
+                hits.push({ title: o.no_dokumen, sub: `Stock Opname (${o.status})`, section: 'stock-opname', key: o.no_dokumen });
             }
         });
     }
@@ -376,7 +429,7 @@ searchInput?.addEventListener('input', () => {
         searchDropdown.innerHTML = `<div class="empty-state" style="padding:14px;">Tidak ada hasil untuk "${esc(q)}".</div>`;
     } else {
         searchDropdown.innerHTML = hits.slice(0, 8).map((h) => `
-            <button type="button" class="search-result-item" data-jump="${h.section}">
+            <button type="button" class="search-result-item" data-jump="${h.section}" data-hit-key="${esc(h.key || '')}" data-hit-tab="${esc(h.tab || '')}">
                 <div>
                     <div class="search-result-title">${esc(h.title)}</div>
                     <div class="search-result-sub">${esc(h.sub)}</div>
@@ -388,7 +441,18 @@ searchInput?.addEventListener('input', () => {
             el.addEventListener('click', () => {
                 searchDropdown.classList.remove('open');
                 searchInput.value = '';
-                navigateTo(el.dataset.jump);
+                const sec = el.dataset.jump;
+                UI.highlightKey = el.dataset.hitKey || null;
+                if (sec === 'items') {
+                    UI.itemTypeFilter = 'ALL';
+                    UI.itemQuery = '';
+                } else if (sec === 'menus-bom') {
+                    UI.menuCatFilter = 'ALL';
+                    UI.menuQuery = '';
+                } else if (sec === 'suppliers-outlets' && el.dataset.hitTab) {
+                    UI.supOutletTab = el.dataset.hitTab;
+                }
+                navigateTo(sec);
             });
         });
     }
@@ -427,6 +491,16 @@ function renderSection(section, animate = true) {
     canvas.innerHTML = `<div class="view-panel">${html}</div>`;
     bindSectionEvents(section);
     if (animate) animateCounters(canvas);
+
+    if (UI.highlightKey) {
+        const target = Array.from(canvas.querySelectorAll('[data-search-key]'))
+            .find((el) => el.dataset.searchKey === UI.highlightKey);
+        UI.highlightKey = null;
+        if (target) {
+            target.classList.add('row-highlight');
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
 }
 
 // ============================================================================
@@ -663,7 +737,7 @@ function renderDashboard() {
                 ${p.input_opname ? `<button class="btn btn-caramel btn-sm" data-jump="stock-opname">Mulai Stock Opname (PI)</button>` : ''}
                 ${p.input_transactions ? `<button class="btn btn-outline btn-sm" data-jump="penjualan">Input Penjualan</button>` : ''}
                 <button class="btn btn-primary btn-sm" data-jump="variance">Lihat Laporan Variance</button>
-                <a class="btn btn-outline btn-sm" href="${INIT.exportUrl}?outlet_id=${UI.outletId}&hari_periode=${UI.hariPeriode}&target_hari=${UI.targetHari}">Ekspor CSV</a>
+                <a class="btn btn-outline btn-sm" href="${INIT.exportUrl}?outlet_id=${UI.outletId}&periode=${encodeURIComponent(UI.periode)}&hari_periode=${UI.hariPeriode}&target_hari=${UI.targetHari}">Ekspor CSV</a>
             </div>
         </div>
 
@@ -673,8 +747,8 @@ function renderDashboard() {
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <div class="card-title">Distribusi Klasifikasi Variance</div>
-                        <div class="card-subtitle">Klik kategori untuk memfilter laporan M10</div>
+                        <div class="card-title">Distribusi Klasifikasi Selisih</div>
+                        <div class="card-subtitle">Klik kategori untuk membuka rincian Analisis Selisih</div>
                     </div>
                 </div>
                 <div class="donut-layout">
@@ -728,7 +802,7 @@ function renderDashboard() {
                 <div class="card-header">
                     <div>
                         <div class="card-title">Aktivitas Sistem Terbaru</div>
-                        <div class="card-subtitle">Log audit real-time (t_log_aktivitas)</div>
+                        <div class="card-subtitle">Catatan aktivitas pengguna secara real-time</div>
                     </div>
                     ${isAllowedSection('users') ? '<button class="btn btn-soft btn-sm" data-jump="users">Semua</button>' : ''}
                 </div>
@@ -819,8 +893,8 @@ function renderPenjualan() {
     const tabs = `
         <div class="pill-bar">
             ${canInput ? `<button class="pill ${UI.salesTab === 'input' ? 'active' : ''}" data-sales-tab="input">Input Penjualan Shift</button>` : ''}
-            <button class="pill ${UI.salesTab === 'usage' ? 'active' : ''}" data-sales-tab="usage">Ringkasan Usage Bahan</button>
-            <button class="pill ${UI.salesTab === 'bom' ? 'active' : ''}" data-sales-tab="bom">Tabel Proto BOM &amp; Usage</button>
+            <button class="pill ${UI.salesTab === 'usage' ? 'active' : ''}" data-sales-tab="usage">Ringkasan Pemakaian Bahan</button>
+            <button class="pill ${UI.salesTab === 'bom' ? 'active' : ''}" data-sales-tab="bom">Rincian Resep &amp; Pemakaian</button>
             <button class="pill ${UI.salesTab === 'history' ? 'active' : ''}" data-sales-tab="history">Riwayat Dokumen (${STATE.penjualan.length})</button>
         </div>
     `;
@@ -945,8 +1019,8 @@ function renderPenjualan() {
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <div class="card-title">Rincian Proto BOM &amp; Usage per Menu</div>
-                        <div class="card-subtitle">Sesuai sheet Proto BOM: Usage = Qty per Porsi x Jumlah Terjual</div>
+                        <div class="card-title">Rincian Resep &amp; Pemakaian per Menu</div>
+                        <div class="card-subtitle">Perhitungan otomatis: Jumlah Terjual x Takaran Resep per Porsi</div>
                     </div>
                 </div>
                 <div class="table-wrap">
@@ -957,10 +1031,10 @@ function renderPenjualan() {
                                 <th>Nama Menu</th>
                                 <th>SKU Bahan</th>
                                 <th>Nama Bahan</th>
-                                <th class="text-right">Qty / Porsi</th>
-                                <th>UoM</th>
+                                <th class="text-right">Takaran / Porsi</th>
+                                <th><span class="th-tip" title="Unit of Measure (Satuan Ecer)">Satuan</span></th>
                                 <th class="text-right">Terjual</th>
-                                <th class="text-right">Usage</th>
+                                <th class="text-right">Total Pakai</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1370,7 +1444,7 @@ function renderStockOpname() {
                     </thead>
                     <tbody>
                         ${STATE.opnames.length ? STATE.opnames.map((o) => `
-                            <tr>
+                            <tr data-search-key="${esc(o.no_dokumen)}">
                                 <td class="mono" style="font-weight:700;">${esc(o.no_dokumen)}</td>
                                 <td>${esc(o.tanggal_fmt)}</td>
                                 <td>${esc(o.user)}</td>
@@ -1401,15 +1475,15 @@ function renderVariance() {
         <div class="card">
             <div class="card-header">
                 <div>
-                    <div class="card-title">Laporan Inventory Variance &amp; DOI</div>
-                    <div class="card-subtitle">Rumus exact sheet Proto Variance: Std. End Stock = MAX(0; Begin + Receive + Trf. In - Trf. Out - Waste - Usage)</div>
+                    <div class="card-title">Laporan Selisih Stok (Variance) &amp; Ketahanan Persediaan</div>
+                    <div class="card-subtitle">Perbandingan stok hitungan sistem dengan stok fisik nyata (Opname) pada periode ${esc(UI.periode)}</div>
                 </div>
                 <div class="no-print" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <label style="font-size:12px; font-weight:700; color:var(--ink-500);">Periode (hari):</label>
                     <input type="number" id="varianceDaysInput" class="input mono" style="width:74px; padding:7px 10px;" min="1" max="365" value="${UI.hariPeriode}">
                     <button type="button" class="btn btn-soft btn-sm" id="applyVarianceDays">Terapkan</button>
                     <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Cetak Laporan</button>
-                    <a class="btn btn-primary btn-sm" href="${INIT.exportUrl}?outlet_id=${UI.outletId}&hari_periode=${UI.hariPeriode}&target_hari=${UI.targetHari}">Ekspor CSV</a>
+                    <a class="btn btn-primary btn-sm" href="${INIT.exportUrl}?outlet_id=${UI.outletId}&periode=${encodeURIComponent(UI.periode)}&hari_periode=${UI.hariPeriode}&target_hari=${UI.targetHari}">Ekspor CSV</a>
                 </div>
             </div>
 
@@ -1425,22 +1499,22 @@ function renderVariance() {
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>Type</th>
+                            <th>Tipe</th>
                             <th>SKU</th>
-                            <th>Material Desc.</th>
-                            <th>UoM</th>
-                            <th class="text-right">Begin</th>
-                            <th class="text-right">Receive</th>
-                            <th class="text-right">Trf. In</th>
-                            <th class="text-right">Trf. Out</th>
-                            <th class="text-right">Waste</th>
-                            <th class="text-right">Usage</th>
-                            <th class="text-right">Std. End</th>
-                            <th class="text-right">PI Count</th>
-                            <th class="text-right">Var.</th>
-                            <th class="text-right">% Var.</th>
+                            <th>Nama Bahan</th>
+                            <th><span class="th-tip" title="Unit of Measure: satuan pemakaian ecer (G, ML, PC)">UoM</span></th>
+                            <th class="text-right"><span class="th-tip" title="Stok awal pada awal bulan periode">Begin</span></th>
+                            <th class="text-right"><span class="th-tip" title="Total barang masuk dari supplier">Receive</span></th>
+                            <th class="text-right"><span class="th-tip" title="Stok masuk dari transfer cabang/gudang lain">Trf. In</span></th>
+                            <th class="text-right"><span class="th-tip" title="Stok keluar karena ditransfer ke cabang lain">Trf. Out</span></th>
+                            <th class="text-right"><span class="th-tip" title="Total bahan terbuang / tumpah / rusak">Waste</span></th>
+                            <th class="text-right"><span class="th-tip" title="Total bahan terpakai dari penjualan menu (sesuai resep)">Usage</span></th>
+                            <th class="text-right"><span class="th-tip" title="Stok Akhir Standar hitungan sistem">Std. End</span></th>
+                            <th class="text-right"><span class="th-tip" title="Physical Inventory Count: sisa fisik nyata hasil Stock Opname">PI Count</span></th>
+                            <th class="text-right"><span class="th-tip" title="Selisih (PI Count - Std. End)">Var.</span></th>
+                            <th class="text-right"><span class="th-tip" title="Persentase selisih terhadap Std. End">% Var.</span></th>
                             <th>Status</th>
-                            <th class="text-right">DOI (Hari)</th>
+                            <th class="text-right"><span class="th-tip" title="Days of Inventory: perkiraan berapa hari stok masih cukup">DOI (Hari)</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1479,15 +1553,40 @@ function renderVariance() {
 // ============================================================================
 // VIEW 8: STOK MINIMUM, DOI & REKOMENDASI ORDER (M11)
 // ============================================================================
-function renderRekomendasiOrder() {
-    const targetHari = UI.targetHari;
-    const computed = STATE.variance.map((r) => {
+function computeOrderRows(targetHari) {
+    return STATE.variance.map((r) => {
         const stokAktual = r.has_pi ? r.pi_count : r.std_end_stock;
         const targetEcer = Math.max(r.stok_minimum, r.rata_usage_harian * targetHari);
         const kurangEcer = Math.max(0, targetEcer - stokAktual);
         const reqUtuh = kurangEcer > 0 ? Math.ceil(kurangEcer / Math.max(1, r.pack_standard)) : 0;
         return { ...r, stokAktual, targetEcer, kurangEcer, reqUtuh };
     }).sort((a, b) => (a.doi_hari ?? 999) - (b.doi_hari ?? 999));
+}
+
+function renderOrderTableRows(computed) {
+    return computed.map((r) => `
+        <tr>
+            <td class="mono" style="font-weight:700;">${esc(r.sku)}</td>
+            <td style="font-weight:600;">${esc(r.nama_item)} <div class="mono" style="font-size:10.5px; color:var(--ink-400);">1 ${esc(r.satuan_utuh)} = ${fmtNum(r.pack_standard)} ${esc(r.satuan)}</div></td>
+            <td class="text-right mono" style="font-weight:700;">${fmtNum(r.stokAktual)} ${esc(r.satuan)}</td>
+            <td class="text-right mono">${fmtNum(r.stok_minimum)} ${esc(r.satuan)}</td>
+            <td class="text-right mono">${fmtNum(r.rata_usage_harian, 1)}</td>
+            <td class="text-right mono" style="font-weight:700; color:${r.doi_hari !== null && r.doi_hari <= 1.5 ? 'var(--status-high-text)' : 'var(--ink-900)'};">${r.doi_hari !== null ? r.doi_hari.toFixed(1) : '-'}</td>
+            <td>${stockBadge(r.status_stok)}</td>
+            <td class="text-right mono">${fmtNum(r.kurangEcer)} ${esc(r.satuan)}</td>
+            <td class="text-right">
+                ${r.reqUtuh > 0
+                    ? `<span class="calc-pill" style="background:#EFE6DA; color:#291C0E; border-color:#BEB5A9;">${fmtNum(r.reqUtuh)} ${esc(r.satuan_utuh)}</span>`
+                    : `<span class="badge badge-ok">Cukup</span>`
+                }
+            </td>
+        </tr>
+    `).join('');
+}
+
+function renderRekomendasiOrder() {
+    const targetHari = UI.targetHari;
+    const computed = computeOrderRows(targetHari);
 
     const kritis = computed.filter((r) => r.status_stok === 'Kritis').length;
     const menipis = computed.filter((r) => r.status_stok === 'Menipis').length;
@@ -1506,7 +1605,7 @@ function renderRekomendasiOrder() {
                 <div class="kpi-sub">Ketahanan stok (DOI) kurang dari atau sama dengan 3 hari</div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-top"><span class="kpi-label">SKU Perlu Dipesan</span><span class="badge badge-low">Target ${targetHari} Hari</span></div>
+                <div class="kpi-top"><span class="kpi-label">SKU Perlu Dipesan</span><span class="badge badge-low" id="targetHariBadge">Target ${targetHari} Hari</span></div>
                 <div class="kpi-value" id="orderSkuCount">${perluOrder}</div>
                 <div class="kpi-sub">Dihitung dalam satuan kemasan utuh (Req. Utuh)</div>
             </div>
@@ -1537,31 +1636,14 @@ function renderRekomendasiOrder() {
                             <th class="text-right">Stok Aktual</th>
                             <th class="text-right">Stok Min.</th>
                             <th class="text-right">Avg Usage/Hari</th>
-                            <th class="text-right">DOI (Hari)</th>
+                            <th class="text-right"><span class="th-tip" title="Perkiraan berapa hari lagi stok bertahan">DOI (Hari)</span></th>
                             <th>Status Stok</th>
                             <th class="text-right">Kekurangan (Ecer)</th>
                             <th class="text-right">Rekomendasi Order (Utuh)</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        ${computed.map((r) => `
-                            <tr>
-                                <td class="mono" style="font-weight:700;">${esc(r.sku)}</td>
-                                <td style="font-weight:600;">${esc(r.nama_item)} <div class="mono" style="font-size:10.5px; color:var(--ink-400);">1 ${esc(r.satuan_utuh)} = ${fmtNum(r.pack_standard)} ${esc(r.satuan)}</div></td>
-                                <td class="text-right mono" style="font-weight:700;">${fmtNum(r.stokAktual)} ${esc(r.satuan)}</td>
-                                <td class="text-right mono">${fmtNum(r.stok_minimum)} ${esc(r.satuan)}</td>
-                                <td class="text-right mono">${fmtNum(r.rata_usage_harian, 1)}</td>
-                                <td class="text-right mono" style="font-weight:700; color:${r.doi_hari !== null && r.doi_hari <= 1.5 ? 'var(--status-high-text)' : 'var(--ink-900)'};">${r.doi_hari !== null ? r.doi_hari.toFixed(1) : '-'}</td>
-                                <td>${stockBadge(r.status_stok)}</td>
-                                <td class="text-right mono">${fmtNum(r.kurangEcer)} ${esc(r.satuan)}</td>
-                                <td class="text-right">
-                                    ${r.reqUtuh > 0
-                                        ? `<span class="calc-pill" style="background:#EFE6DA; color:#291C0E; border-color:#BEB5A9;">${fmtNum(r.reqUtuh)} ${esc(r.satuan_utuh)}</span>`
-                                        : `<span class="badge badge-ok">Cukup</span>`
-                                    }
-                                </td>
-                            </tr>
-                        `).join('')}
+                    <tbody id="orderTableBody">
+                        ${renderOrderTableRows(computed)}
                     </tbody>
                 </table>
             </div>
@@ -1574,7 +1656,11 @@ function renderRekomendasiOrder() {
 // ============================================================================
 function renderItems() {
     const canEdit = STATE.permissions.manage_master;
-    const rows = STATE.items.filter((i) => UI.itemTypeFilter === 'ALL' || i.tipe_material === UI.itemTypeFilter);
+    const q = UI.itemQuery.trim().toLowerCase();
+    const rows = STATE.items.filter((i) =>
+        (UI.itemTypeFilter === 'ALL' || i.tipe_material === UI.itemTypeFilter) &&
+        (!q || i.sku.toLowerCase().includes(q) || i.nama_item.toLowerCase().includes(q))
+    );
 
     return `
         ${!canEdit ? `<div class="readonly-banner">Mode baca. Pengelolaan Master Bahan &amp; Pack Standard hanya dapat diubah oleh Supervisor.</div>` : ''}
@@ -1582,16 +1668,19 @@ function renderItems() {
             <div class="card-header">
                 <div>
                     <div class="card-title">Katalog Master Material &amp; Kemasan</div>
-                    <div class="card-subtitle">Konversi satuan utuh (POC/PAC/BOX/CAR) ke satuan ecer (G/ML/PC) serta batas stok minimum</div>
+                    <div class="card-subtitle">Konversi satuan kemasan utuh (POC/PAC/BOX/CAR) ke satuan ecer (G/ML/PC) serta batas stok minimum</div>
                 </div>
                 ${canEdit ? `<button class="btn btn-primary" id="btnAddItem">+ Tambah Material</button>` : ''}
             </div>
 
-            <div class="pill-bar" style="margin-bottom:14px;">
-                ${['ALL', 'DRY', 'FRS', 'FRZ', 'PKG'].map((t) => {
-                    const cnt = t === 'ALL' ? STATE.items.length : STATE.items.filter((x) => x.tipe_material === t).length;
-                    return `<button class="pill ${UI.itemTypeFilter === t ? 'active' : ''}" data-item-filter="${t}">${t === 'ALL' ? 'Semua' : t} <span class="pill-count">${cnt}</span></button>`;
-                }).join('')}
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                <div class="pill-bar">
+                    ${['ALL', 'DRY', 'FRS', 'FRZ', 'PKG'].map((t) => {
+                        const cnt = t === 'ALL' ? STATE.items.length : STATE.items.filter((x) => x.tipe_material === t).length;
+                        return `<button class="pill ${UI.itemTypeFilter === t ? 'active' : ''}" data-item-filter="${t}">${t === 'ALL' ? 'Semua' : t} <span class="pill-count">${cnt}</span></button>`;
+                    }).join('')}
+                </div>
+                <input type="text" id="itemSearchInput" class="inline-search" value="${esc(UI.itemQuery)}" placeholder="Cari SKU atau nama bahan...">
             </div>
 
             <div class="table-wrap">
@@ -1603,16 +1692,16 @@ function renderItems() {
                             <th>Tipe</th>
                             <th>Satuan Ecer</th>
                             <th>Satuan Utuh</th>
-                            <th class="text-right">Pack Standard</th>
+                            <th class="text-right">Isi / Kemasan</th>
                             <th class="text-right">Stok Min.</th>
                             <th class="text-right">Stok Aktual</th>
                             <th>Status</th>
                             ${canEdit ? '<th class="text-right">Aksi</th>' : ''}
                         </tr>
                     </thead>
-                    <tbody>
-                        ${rows.map((i) => `
-                            <tr style="${i.is_active ? '' : 'opacity:0.55;'}">
+                    <tbody id="itemTableBody">
+                        ${rows.length ? rows.map((i) => `
+                            <tr data-search-key="${esc(i.sku)}" style="${i.is_active ? '' : 'opacity:0.55;'}">
                                 <td class="mono" style="font-weight:700;">${esc(i.sku)}</td>
                                 <td style="font-weight:600;">${esc(i.nama_item)}</td>
                                 <td>${typeTag(i.tipe_material)}</td>
@@ -1624,7 +1713,7 @@ function renderItems() {
                                 <td>${i.is_active ? stockBadge(i.status_stok) : '<span class="badge badge-neutral">Nonaktif</span>'}</td>
                                 ${canEdit ? `<td class="text-right"><button class="btn btn-outline btn-sm" data-edit-item="${i.id}">Ubah</button></td>` : ''}
                             </tr>
-                        `).join('')}
+                        `).join('') : `<tr><td colspan="${canEdit ? 10 : 9}" class="empty-state">Tidak ada bahan yang cocok dengan pencarian.</td></tr>`}
                     </tbody>
                 </table>
             </div>
@@ -1637,7 +1726,11 @@ function renderItems() {
 // ============================================================================
 function renderMenusBom() {
     const canEdit = STATE.permissions.manage_master;
-    const menus = STATE.bom.menus.filter((m) => UI.menuCatFilter === 'ALL' || m.kategori === UI.menuCatFilter);
+    const q = UI.menuQuery.trim().toLowerCase();
+    const menus = STATE.bom.menus.filter((m) =>
+        (UI.menuCatFilter === 'ALL' || m.kategori === UI.menuCatFilter) &&
+        (!q || m.kode_menu.toLowerCase().includes(q) || m.nama_menu.toLowerCase().includes(q))
+    );
 
     return `
         ${!canEdit ? `<div class="readonly-banner">Mode baca. Pengelolaan Menu dan Resep (BOM) dilakukan oleh Supervisor.</div>` : ''}
@@ -1645,21 +1738,24 @@ function renderMenusBom() {
             <div class="card-header">
                 <div>
                     <div class="card-title">Daftar Menu &amp; Komposisi Resep (Bill of Materials)</div>
-                    <div class="card-subtitle">Setiap penjualan menu akan otomatis mengurangi bahan sesuai kuantitas per porsi di bawah ini</div>
+                    <div class="card-subtitle">Setiap penjualan menu akan otomatis mengurangi bahan sesuai takaran per porsi di bawah ini</div>
                 </div>
-                ${canEdit ? `<button class="btn btn-primary" id="btnAddMenu">+ Tambah Menu &amp; BOM</button>` : ''}
+                ${canEdit ? `<button class="btn btn-primary" id="btnAddMenu">+ Tambah Menu &amp; Resep</button>` : ''}
             </div>
 
-            <div class="pill-bar" style="margin-bottom:16px;">
-                ${['ALL', 'Kopi', 'Non-Kopi', 'Makanan'].map((cat) => {
-                    const cnt = cat === 'ALL' ? STATE.bom.menus.length : STATE.bom.menus.filter((m) => m.kategori === cat).length;
-                    return `<button class="pill ${UI.menuCatFilter === cat ? 'active' : ''}" data-menu-filter="${cat}">${cat === 'ALL' ? 'Semua Kategori' : cat} <span class="pill-count">${cnt}</span></button>`;
-                }).join('')}
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+                <div class="pill-bar">
+                    ${['ALL', 'Kopi', 'Non-Kopi', 'Makanan'].map((cat) => {
+                        const cnt = cat === 'ALL' ? STATE.bom.menus.length : STATE.bom.menus.filter((m) => m.kategori === cat).length;
+                        return `<button class="pill ${UI.menuCatFilter === cat ? 'active' : ''}" data-menu-filter="${cat}">${cat === 'ALL' ? 'Semua Kategori' : cat} <span class="pill-count">${cnt}</span></button>`;
+                    }).join('')}
+                </div>
+                <input type="text" id="menuSearchInput" class="inline-search" value="${esc(UI.menuQuery)}" placeholder="Cari kode atau nama menu...">
             </div>
 
-            <div class="menu-grid">
-                ${menus.map((m) => `
-                    <div class="menu-card">
+            <div class="menu-grid" id="menuGrid">
+                ${menus.length ? menus.map((m) => `
+                    <div class="menu-card" data-search-key="${esc(m.kode_menu)}">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                             <div>
                                 <div class="mono" style="font-size:11px; color:var(--caramel-600); font-weight:700;">${esc(m.kode_menu)}</div>
@@ -1676,11 +1772,11 @@ function renderMenusBom() {
                         </div>
                         ${canEdit ? `
                             <div style="margin-top:auto; padding-top:6px;">
-                                <button class="btn btn-outline btn-sm" style="width:100%;" data-edit-menu="${m.id}">Kelola Resep BOM</button>
+                                <button class="btn btn-outline btn-sm" style="width:100%;" data-edit-menu="${m.id}">Kelola Resep</button>
                             </div>
                         ` : ''}
                     </div>
-                `).join('')}
+                `).join('') : '<div class="empty-state" style="grid-column:1/-1;">Tidak ada menu yang cocok dengan pencarian.</div>'}
             </div>
         </div>
     `;
@@ -1724,7 +1820,7 @@ function renderSuppliersOutlets() {
                         </thead>
                         <tbody>
                             ${STATE.suppliers.map((s) => `
-                                <tr>
+                                <tr data-search-key="${esc(s.kode_supplier)}">
                                     <td class="mono" style="font-weight:700;">${esc(s.kode_supplier)}</td>
                                     <td style="font-weight:600;">${esc(s.nama_supplier)}</td>
                                     <td>${esc(s.kontak_person || '-')}</td>
@@ -1761,7 +1857,7 @@ function renderSuppliersOutlets() {
                         </thead>
                         <tbody>
                             ${STATE.outlets.map((o) => `
-                                <tr>
+                                <tr data-search-key="${esc(o.kode_outlet)}">
                                     <td class="mono" style="font-weight:700;">${esc(o.kode_outlet)}</td>
                                     <td style="font-weight:600;">${esc(o.nama_outlet)}</td>
                                     <td class="mono">${esc(o.telepon || '-')}</td>
@@ -1842,6 +1938,7 @@ function renderUsers() {
                         <div class="card-title">Log Aktivitas Pengguna (Audit Trail)</div>
                         <div class="card-subtitle">Mencatat login, logout, perubahan master data, transaksi, dan persetujuan stock opname</div>
                     </div>
+                    <input type="text" id="logSearchInput" class="inline-search" value="${esc(UI.logQuery)}" placeholder="Filter user, modul, atau aksi...">
                 </div>
                 <div class="table-wrap">
                     <table class="data-table">
@@ -1855,17 +1952,27 @@ function renderUsers() {
                                 <th>IP</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            ${STATE.logs.length ? STATE.logs.map((l) => `
-                                <tr>
-                                    <td class="mono" style="white-space:nowrap; font-size:11.5px;">${esc(l.created_at)}</td>
-                                    <td style="font-weight:600;">${esc(l.user)}</td>
-                                    <td>${esc(l.modul)}</td>
-                                    <td><span class="badge badge-neutral mono">${esc(l.aksi)}</span></td>
-                                    <td>${esc(l.keterangan)}</td>
-                                    <td class="mono" style="font-size:11.5px; color:var(--ink-400);">${esc(l.ip_address || '-')}</td>
-                                </tr>
-                            `).join('') : '<tr><td colspan="6" class="empty-state">Belum ada log aktivitas tercatat.</td></tr>'}
+                        <tbody id="logTableBody">
+                            ${(() => {
+                                const lq = UI.logQuery.trim().toLowerCase();
+                                const filteredLogs = STATE.logs.filter((l) =>
+                                    !lq ||
+                                    (l.user || '').toLowerCase().includes(lq) ||
+                                    (l.modul || '').toLowerCase().includes(lq) ||
+                                    (l.aksi || '').toLowerCase().includes(lq) ||
+                                    (l.keterangan || '').toLowerCase().includes(lq)
+                                );
+                                return filteredLogs.length ? filteredLogs.map((l) => `
+                                    <tr>
+                                        <td class="mono" style="white-space:nowrap; font-size:11.5px;">${esc(l.created_at)}</td>
+                                        <td style="font-weight:600;">${esc(l.user)}</td>
+                                        <td>${esc(l.modul)}</td>
+                                        <td><span class="badge badge-neutral mono">${esc(l.aksi)}</span></td>
+                                        <td>${esc(l.keterangan)}</td>
+                                        <td class="mono" style="font-size:11.5px; color:var(--ink-400);">${esc(l.ip_address || '-')}</td>
+                                    </tr>
+                                `).join('') : '<tr><td colspan="6" class="empty-state">Tidak ada log aktivitas yang cocok.</td></tr>';
+                            })()}
                         </tbody>
                     </table>
                 </div>
@@ -1956,14 +2063,16 @@ function bindSectionEvents(section) {
                 btn.textContent = 'Menyimpan...';
 
                 try {
+                    const tanggal = document.getElementById('salesTanggal').value;
                     const res = await apiRequest('/app-api/penjualan', 'POST', {
-                        tanggal: document.getElementById('salesTanggal').value,
+                        tanggal,
                         outlet_id: UI.outletId,
                         shift: document.getElementById('salesShift').value,
                         catatan: document.getElementById('salesCatatan').value,
                         items,
                     });
                     UI.salesDraftQty = {};
+                    syncPeriodeFromDate(tanggal);
                     showToast(res.message);
                     await refreshState(true);
                 } catch (err) {
@@ -2048,6 +2157,7 @@ function bindSectionEvents(section) {
 
     // M09 Stock Opname events
     if (section === 'stock-opname') {
+        const canApprove = STATE.permissions.approve_opname;
         document.querySelectorAll('[data-pi-filter]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 UI.piTypeFilter = btn.dataset.piFilter;
@@ -2109,13 +2219,15 @@ function bindSectionEvents(section) {
 
             btn.classList.add('is-loading');
             try {
+                const tanggal = document.getElementById('piTanggal').value;
                 const res = await apiRequest('/app-api/stock-opnames', 'POST', {
-                    tanggal: document.getElementById('piTanggal').value,
+                    tanggal,
                     outlet_id: UI.outletId,
                     status,
                     catatan: document.getElementById('piCatatan').value,
                     items,
                 });
+                syncPeriodeFromDate(tanggal);
                 showToast(res.message);
                 await refreshState(true);
             } catch (err) {
@@ -2125,19 +2237,37 @@ function bindSectionEvents(section) {
         };
 
         document.getElementById('btnSavePiDraft')?.addEventListener('click', (e) => submitPi('draft', e.currentTarget));
-        document.getElementById('btnSubmitPi')?.addEventListener('click', (e) => submitPi('posted', e.currentTarget));
+        document.getElementById('btnSubmitPi')?.addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            if (canApprove) {
+                openConfirmDrawer({
+                    title: 'Konfirmasi Posting Stock Opname',
+                    subtitle: 'Tindakan ini langsung memperbarui kartu stok & laporan Variance',
+                    message: 'Yakin ingin langsung memposting hasil hitung fisik (PI) ini ke laporan Variance?',
+                    confirmLabel: 'Ya, Submit & Post',
+                    confirmClass: 'btn-caramel',
+                    onConfirm: () => submitPi('posted', btn),
+                });
+            } else {
+                submitPi('posted', btn);
+            }
+        });
 
         document.querySelectorAll('[data-pi-approve]').forEach((btn) => {
-            btn.addEventListener('click', async () => {
-                btn.classList.add('is-loading');
-                try {
-                    const res = await apiRequest(`/app-api/stock-opnames/${btn.dataset.piApprove}/approve`, 'PATCH');
-                    showToast(res.message);
-                    await refreshState(true);
-                } catch (err) {
-                    showToast(err.message, true);
-                    btn.classList.remove('is-loading');
-                }
+            btn.addEventListener('click', () => {
+                const doc = STATE.opnames.find((o) => Number(o.id) === Number(btn.dataset.piApprove));
+                openConfirmDrawer({
+                    title: `Setujui Stock Opname ${doc ? doc.no_dokumen : ''}`,
+                    subtitle: doc ? `${doc.tanggal_fmt} | Petugas: ${doc.user}` : '',
+                    message: 'Dokumen Stock Opname yang disetujui akan berstatus Posted dan langsung memperbarui saldo kartu stok serta laporan Variance.',
+                    confirmLabel: 'Ya, Setujui & Post',
+                    confirmClass: 'btn-primary',
+                    onConfirm: async () => {
+                        const res = await apiRequest(`/app-api/stock-opnames/${btn.dataset.piApprove}/approve`, 'PATCH');
+                        showToast(res.message);
+                        await refreshState(true);
+                    },
+                });
             });
         });
 
@@ -2191,8 +2321,22 @@ function bindSectionEvents(section) {
         const slider = document.getElementById('targetHariSlider');
         slider?.addEventListener('input', () => {
             UI.targetHari = Number(slider.value);
-            renderSection('rekomendasi-order', false);
-            document.querySelectorAll('#appCanvas .calc-pill').forEach(flashEl);
+            const computed = computeOrderRows(UI.targetHari);
+            const needOrder = computed.filter((r) => r.reqUtuh > 0).length;
+            const labelEl = document.getElementById('targetHariLabel');
+            const badgeEl = document.getElementById('targetHariBadge');
+            const countEl = document.getElementById('orderSkuCount');
+            const tbody = document.getElementById('orderTableBody');
+            if (labelEl) labelEl.textContent = `${UI.targetHari} hari`;
+            if (badgeEl) badgeEl.textContent = `Target ${UI.targetHari} Hari`;
+            if (countEl) countEl.textContent = String(needOrder);
+            if (tbody) {
+                tbody.innerHTML = renderOrderTableRows(computed);
+                tbody.querySelectorAll('.calc-pill').forEach(flashEl);
+            }
+        });
+        slider?.addEventListener('change', () => {
+            refreshState(true);
         });
     }
 
@@ -2203,6 +2347,16 @@ function bindSectionEvents(section) {
                 UI.itemTypeFilter = btn.dataset.itemFilter;
                 renderSection('items', false);
             });
+        });
+        document.getElementById('itemSearchInput')?.addEventListener('input', (e) => {
+            const pos = e.target.selectionStart;
+            UI.itemQuery = e.target.value;
+            renderSection('items', false);
+            const nextInp = document.getElementById('itemSearchInput');
+            if (nextInp) {
+                nextInp.focus();
+                if (typeof pos === 'number') nextInp.setSelectionRange(pos, pos);
+            }
         });
         document.getElementById('btnAddItem')?.addEventListener('click', () => openItemDrawer(null));
         document.querySelectorAll('[data-edit-item]').forEach((btn) => {
@@ -2220,6 +2374,16 @@ function bindSectionEvents(section) {
                 UI.menuCatFilter = btn.dataset.menuFilter;
                 renderSection('menus-bom', false);
             });
+        });
+        document.getElementById('menuSearchInput')?.addEventListener('input', (e) => {
+            const pos = e.target.selectionStart;
+            UI.menuQuery = e.target.value;
+            renderSection('menus-bom', false);
+            const nextInp = document.getElementById('menuSearchInput');
+            if (nextInp) {
+                nextInp.focus();
+                if (typeof pos === 'number') nextInp.setSelectionRange(pos, pos);
+            }
         });
         document.getElementById('btnAddMenu')?.addEventListener('click', () => openMenuBomDrawer(null));
         document.querySelectorAll('[data-edit-menu]').forEach((btn) => {
@@ -2262,6 +2426,16 @@ function bindSectionEvents(section) {
                 renderSection('users', false);
             });
         });
+        document.getElementById('logSearchInput')?.addEventListener('input', (e) => {
+            const pos = e.target.selectionStart;
+            UI.logQuery = e.target.value;
+            renderSection('users', false);
+            const nextInp = document.getElementById('logSearchInput');
+            if (nextInp) {
+                nextInp.focus();
+                if (typeof pos === 'number') nextInp.setSelectionRange(pos, pos);
+            }
+        });
         document.getElementById('btnAddUser')?.addEventListener('click', () => openUserDrawer(null));
         document.querySelectorAll('[data-edit-user]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -2270,16 +2444,23 @@ function bindSectionEvents(section) {
             });
         });
         document.querySelectorAll('[data-toggle-user]').forEach((btn) => {
-            btn.addEventListener('click', async () => {
-                btn.classList.add('is-loading');
-                try {
-                    const res = await apiRequest(`/app-api/users/${btn.dataset.toggleUser}/toggle`, 'PATCH');
-                    showToast(res.message);
-                    await refreshState(true);
-                } catch (err) {
-                    showToast(err.message, true);
-                    btn.classList.remove('is-loading');
-                }
+            btn.addEventListener('click', () => {
+                const u = STATE.users.find((x) => Number(x.id) === Number(btn.dataset.toggleUser));
+                const actionLabel = u?.is_active ? 'Nonaktifkan' : 'Aktifkan';
+                openConfirmDrawer({
+                    title: `${actionLabel} Akun ${u ? u.username : ''}`,
+                    subtitle: u ? `${u.nama_lengkap} (${u.role})` : '',
+                    message: u?.is_active
+                        ? `Akun ${u.username} tidak akan bisa login sampai diaktifkan kembali.`
+                        : `Aktifkan kembali akses login untuk akun ${u ? u.username : ''}?`,
+                    confirmLabel: `Ya, ${actionLabel}`,
+                    confirmClass: u?.is_active ? 'btn-danger' : 'btn-primary',
+                    onConfirm: async () => {
+                        const res = await apiRequest(`/app-api/users/${btn.dataset.toggleUser}/toggle`, 'PATCH');
+                        showToast(res.message);
+                        await refreshState(true);
+                    },
+                });
             });
         });
     }
@@ -2547,8 +2728,9 @@ function openReceiveDrawer() {
         }));
         btn.classList.add('is-loading');
         try {
+            const tanggal = document.getElementById('rTanggal').value;
             const res = await apiRequest('/app-api/penerimaan', 'POST', {
-                tanggal: document.getElementById('rTanggal').value,
+                tanggal,
                 no_dokumen: document.getElementById('rNoDok').value || null,
                 outlet_id: UI.outletId,
                 supplier_id: Number(document.getElementById('rSupplier').value),
@@ -2556,6 +2738,7 @@ function openReceiveDrawer() {
                 items,
             });
             closeDrawer();
+            syncPeriodeFromDate(tanggal);
             showToast(res.message);
             await refreshState(true);
         } catch (err) {
@@ -2635,14 +2818,16 @@ function openTransferDrawer() {
         }));
         btn.classList.add('is-loading');
         try {
+            const tanggal = document.getElementById('tTanggal').value;
             const res = await apiRequest('/app-api/transfer', 'POST', {
-                tanggal: document.getElementById('tTanggal').value,
+                tanggal,
                 outlet_asal_id: Number(document.getElementById('tAsal').value),
                 outlet_tujuan_id: Number(document.getElementById('tTujuan').value),
                 catatan: document.getElementById('tCatatan').value,
                 items,
             });
             closeDrawer();
+            syncPeriodeFromDate(tanggal);
             showToast(res.message);
             await refreshState(true);
         } catch (err) {
@@ -2701,8 +2886,9 @@ function openWasteDrawer() {
         const btn = e.currentTarget;
         btn.classList.add('is-loading');
         try {
+            const tanggal = document.getElementById('wTanggal').value;
             const res = await apiRequest('/app-api/waste', 'POST', {
-                tanggal: document.getElementById('wTanggal').value,
+                tanggal,
                 outlet_id: UI.outletId,
                 item_id: Number(document.getElementById('wItem').value),
                 qty_ecer: Number(document.getElementById('wQty').value),
@@ -2710,6 +2896,7 @@ function openWasteDrawer() {
                 catatan: document.getElementById('wCatatan').value,
             });
             closeDrawer();
+            syncPeriodeFromDate(tanggal);
             showToast(res.message);
             await refreshState(true);
         } catch (err) {
