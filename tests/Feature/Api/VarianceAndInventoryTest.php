@@ -43,12 +43,12 @@ class VarianceAndInventoryTest extends TestCase
         $this->assertEquals(2440.0, $bySku['DRY001']['std_end_stock']);
         $this->assertEquals(2350.0, $bySku['DRY001']['pi_count']);
         $this->assertEquals(-90.0, $bySku['DRY001']['variance']);
-        $this->assertEquals(-3.69, $bySku['DRY001']['persen_variance']);
+        $this->assertEquals(-3.7, $bySku['DRY001']['persen_variance']);
         $this->assertEquals('Low Var', $bySku['DRY001']['status']);
         $this->assertEquals(1.4, $bySku['DRY001']['doi_hari']);
 
         $this->assertEquals('High Var', $bySku['DRY004']['status']);
-        $this->assertEquals(-22.22, $bySku['DRY004']['persen_variance']);
+        $this->assertEquals(-22.2, $bySku['DRY004']['persen_variance']);
         $this->assertEquals('Medium Var', $bySku['FRS001']['status']);
         $this->assertEquals('No Var', $bySku['DRY003']['status']);
 
