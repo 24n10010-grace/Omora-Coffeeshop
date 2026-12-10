@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Requests\Api\V1\StockOpname;
+
+use App\Enums\TransactionStatus;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UpdateStockOpnameRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $merged = [];
+
+        if (! $this->has('items') && $this->has('details')) {
+            $merged['items'] = $this->input('details');
+        }
+
+        $rawItems = $merged['items'] ?? $this->input('items');
+        if (is_array($rawItems)) {
+            $merged['items'] = array_map(function ($row) {
+                if (! is_array($row)) {
+                    return $row;
+                }
+                if (isset($row['sku'])) {
+                    $row['sku'] = strtoupper(trim((string) $row['sku']));
+                }
+
+                return $row;
+            }, $rawItems);
+        }
+
+        if ($this->filled('status')) {
+            $merged['status'] = strtolower(trim((string) $this->input('status')));
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
+        }
+    }
+
+    public function rules(): array
+    {
+        return [
+            'tanggal'           => ['sometimes', 'date'],
+            'status'            => ['sometimes', Rule::in([TransactionStatus::Draft->value, TransactionStatus::Posted->value])],
+            'catatan'           => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'items'             => ['sometimes', 'array', 'min:1'],
+            'items.*.sku'       => ['required_without:items.*.item_id', 'nullable', 'string', 'exists:m_item,sku'],
+            'items.*.item_id'   => ['required_without:items.*.sku', 'nullable', 'integer', 'exists:m_item,id'],
+            'items.*.sisa_utuh' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'items.*.sisa_ecer' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+        ];
+    }
+}

@@ -1,0 +1,11 @@
+sku,nama_item,tipe_material,satuan_ecer,satuan_utuh,pack_standard,stok_minimum,is_active
+DRY001,Biji Kopi House Blend,DRY,G,PAC,1000,2000,1
+DRY002,Bubuk Cokelat,DRY,G,PAC,500,1000,1
+DRY003,Sirup Caramel,DRY,ML,BOX,700,500,1
+DRY004,Gula Aren Cair,DRY,ML,BOX,1000,1500,1
+FRS001,Susu UHT Full Cream,FRS,ML,CAR,1000,5000,1
+FRS002,Roti Tawar,FRS,PC,PAC,10,20,1
+FRS003,Mentega,FRS,G,PAC,200,400,1
+PKG001,Cup Plastik 16 Oz,PKG,PC,POC,50,100,1
+PKG002,Tutup Cup Dome,PKG,PC,POC,50,100,1
+PKG003,Sedotan,PKG,PC,PAC,100,150,1

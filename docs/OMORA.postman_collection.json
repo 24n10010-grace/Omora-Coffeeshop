@@ -1,0 +1,457 @@
+{
+	"info": {
+		"_postman_id": "omora-invenkopi-v1",
+		"name": "InvenKopi OMORA API v1",
+		"description": "Koleksi API InvenKopi OMORA (Modul M01–M12) untuk pengujian endpoint oleh Divisi 2 dan integrasi frontend Divisi 3.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/v1/ping",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "ping"]
+				}
+			}
+		},
+		{
+			"name": "M01 - Auth Login",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"username\": \"supervisor_omora\",\n  \"password\": \"password123\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/auth/login",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "auth", "login"]
+				}
+			}
+		},
+		{
+			"name": "M01 - Auth Me",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/auth/me",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "auth", "me"]
+				}
+			}
+		},
+		{
+			"name": "M01 - Auth Logout",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/auth/logout",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "auth", "logout"]
+				}
+			}
+		},
+		{
+			"name": "M01 - List Users (Owner)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/users",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "users"]
+				}
+			}
+		},
+		{
+			"name": "M01 - Activity Logs (Owner)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/logs",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "logs"]
+				}
+			}
+		},
+		{
+			"name": "M02 - Master Items",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/items",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "items"]
+				}
+			}
+		},
+		{
+			"name": "M02 - Create Item (Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"sku\": \"DRY005\",\n  \"nama_item\": \"Matcha Uji Powder\",\n  \"tipe_material\": \"DRY\",\n  \"satuan_ecer\": \"G\",\n  \"satuan_utuh\": \"PAC\",\n  \"pack_standard\": 500,\n  \"stok_minimum\": 500\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/items",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "items"]
+				}
+			}
+		},
+		{
+			"name": "M03 - Master Menus",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/menus",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "menus"]
+				}
+			}
+		},
+		{
+			"name": "M03 - Menu BOM Recipe",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/menus/MNU001/bom",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "menus", "MNU001", "bom"]
+				}
+			}
+		},
+		{
+			"name": "M03 - Update Menu BOM (Supervisor)",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"items\": [\n    { \"sku\": \"DRY001\", \"qty_per_porsi\": 18, \"satuan\": \"G\" },\n    { \"sku\": \"PKG001\", \"qty_per_porsi\": 1, \"satuan\": \"PC\" }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/menus/MNU001/bom",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "menus", "MNU001", "bom"]
+				}
+			}
+		},
+		{
+			"name": "M04 - Master Outlets",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/outlets",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "outlets"]
+				}
+			}
+		},
+		{
+			"name": "M04 - Master Suppliers",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/suppliers",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "suppliers"]
+				}
+			}
+		},
+		{
+			"name": "M05 - Create Sale (Staff/Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tanggal\": \"2026-12-04\",\n  \"outlet_id\": 1,\n  \"shift\": \"pagi\",\n  \"items\": [\n    { \"kode_menu\": \"MNU001\", \"qty\": 10 },\n    { \"kode_menu\": \"MNU002\", \"qty\": 5 }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/sales",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "sales"]
+				}
+			}
+		},
+		{
+			"name": "M05 - Usage Summary",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/usage?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "usage"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M06 - Create Goods Receipt (Staff/Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tanggal\": \"2026-12-04\",\n  \"outlet_id\": 1,\n  \"supplier_id\": 1,\n  \"items\": [\n    { \"sku\": \"DRY001\", \"qty_utuh\": 2, \"qty_ecer\": 0 }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/receipts",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "receipts"]
+				}
+			}
+		},
+		{
+			"name": "M07 - Create Stock Transfer (Staff/Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tanggal\": \"2026-12-04\",\n  \"outlet_asal_id\": 2,\n  \"outlet_tujuan_id\": 1,\n  \"items\": [\n    { \"sku\": \"PKG001\", \"qty_ecer\": 100 }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/transfers",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "transfers"]
+				}
+			}
+		},
+		{
+			"name": "M08 - Record Waste (Staff/Supervisor)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tanggal\": \"2026-12-04\",\n  \"outlet_id\": 1,\n  \"sku\": \"FRS001\",\n  \"qty_ecer\": 250,\n  \"alasan\": \"Susu tumpah saat steaming\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/wastes",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "wastes"]
+				}
+			}
+		},
+		{
+			"name": "M09 - Submit Stock Opname",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Content-Type", "value": "application/json" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tanggal\": \"2026-11-19\",\n  \"outlet_id\": 1,\n  \"status\": \"posted\",\n  \"items\": [\n    { \"sku\": \"DRY001\", \"sisa_utuh\": 2, \"sisa_ecer\": 350 }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/stock-opnames",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "stock-opnames"]
+				}
+			}
+		},
+		{
+			"name": "M10 - Stock Variance Report",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/variance?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "variance"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M11 - Inventory Alerts",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/inventory/alerts?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "inventory", "alerts"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M11 - Reorder Suggestions",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/inventory/reorder-suggestions?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "inventory", "reorder-suggestions"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M12 - Dashboard Summary",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" },
+					{ "key": "Accept", "value": "application/json" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/dashboard/summary?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "dashboard", "summary"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M12 - Export Variance Excel (XLSX)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/reports/export-excel?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "reports", "export-excel"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		},
+		{
+			"name": "M12 - Export Variance PDF",
+			"request": {
+				"method": "GET",
+				"header": [
+					{ "key": "Authorization", "value": "Bearer {{token}}" }
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/reports/export-pdf?periode=2026-11&outlet_id=1",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "reports", "export-pdf"],
+					"query": [
+						{ "key": "periode", "value": "2026-11" },
+						{ "key": "outlet_id", "value": "1" }
+					]
+				}
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000"
+		},
+		{
+			"key": "token",
+			"value": ""
+		}
+	]
+}

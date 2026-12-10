@@ -1,0 +1,8 @@
+kode_menu,nama_menu,kategori,harga,is_active
+MNU001,Americano,Kopi,18000,1
+MNU002,Latte,Kopi,24000,1
+MNU003,Caramel Latte,Kopi,28000,1
+MNU004,Es Kopi Susu Aren,Kopi,22000,1
+MNU005,Cappuccino,Kopi,24000,1
+MNU006,Chocolate,Non-Kopi,22000,1
+MNU007,Roti Bakar Cokelat,Makanan,16000,1
