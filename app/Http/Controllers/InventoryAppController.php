@@ -87,7 +87,8 @@ class InventoryAppController extends Controller
             : $defaultSection;
 
         $defaultOutletId = $user->outlet_id ?: (Outlet::where('is_active', true)->value('id') ?? 1);
-        $bootstrap = $this->buildStatePayload($defaultOutletId, '2026-11', 7, 7);
+        $defaultPeriode = now()->format('Y-m');
+        $bootstrap = $this->buildStatePayload($defaultOutletId, $defaultPeriode, 7, 7);
 
         return view('app', [
             'initialSection'  => $initialSection,
@@ -102,7 +103,7 @@ class InventoryAppController extends Controller
     public function state(Request $request): JsonResponse
     {
         $outletId = (int) $request->input('outlet_id', Auth::user()->outlet_id ?: 1);
-        $periode = (string) $request->input('periode', '2026-11');
+        $periode = (string) $request->input('periode', now()->format('Y-m'));
         $hariPeriode = max(1, min(365, (int) $request->input('hari_periode', 7)));
         $targetHari = max(1, min(60, (int) $request->input('target_hari', 7)));
 
@@ -478,7 +479,7 @@ class InventoryAppController extends Controller
             if (! empty($validated['begin_stock']) && (float) $validated['begin_stock'] > 0) {
                 $outletId = (int) ($validated['outlet_id'] ?? Auth::user()->outlet_id ?? 1);
                 $bs = BeginStock::updateOrCreate(
-                    ['outlet_id' => $outletId, 'item_id' => $item->id, 'periode' => '2026-11'],
+                    ['outlet_id' => $outletId, 'item_id' => $item->id, 'periode' => now()->format('Y-m')],
                     ['qty_ecer' => $validated['begin_stock'], 'user_id' => Auth::id()]
                 );
 
@@ -1125,7 +1126,7 @@ class InventoryAppController extends Controller
     public function exportVarianceCsv(Request $request): Response
     {
         $outletId = (int) $request->input('outlet_id', 1);
-        $periode = (string) $request->input('periode', '2026-11');
+        $periode = (string) $request->input('periode', now()->format('Y-m'));
         $hariPeriode = max(1, min(365, (int) $request->input('hari_periode', 7)));
         $targetHari = max(1, min(60, (int) $request->input('target_hari', 7)));
 

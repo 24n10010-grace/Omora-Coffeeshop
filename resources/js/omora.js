@@ -15,7 +15,7 @@ const UI = {
     salesTab: 'input',       // 'input' | 'usage' | 'bom' | 'history'
     supOutletTab: 'suppliers',
     usersTab: 'accounts',
-    periode: STATE.filters?.periode || '2026-11',
+    periode: STATE.filters?.periode || todayISO().slice(0, 7),
     targetHari: STATE.filters?.target_hari || 7,
     hariPeriode: STATE.filters?.hari_periode || 7,
     outletId: STATE.filters?.outlet_id || 1,
@@ -187,7 +187,7 @@ async function refreshState(silent = false) {
     try {
         const params = new URLSearchParams({
             outlet_id: String(UI.outletId),
-            periode: UI.periode || STATE.filters?.periode || '2026-11',
+            periode: UI.periode || STATE.filters?.periode || todayISO().slice(0, 7),
             hari_periode: String(UI.hariPeriode),
             target_hari: String(UI.targetHari),
         });
